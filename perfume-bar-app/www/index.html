@@ -304,7 +304,7 @@ function say(t,kind,retry){lastRetry=retry||null;$('#msg').innerHTML=t?`<div cla
 function setDrive(st,txt){driveState=st;const p=$('#drive');p.className='pill '+(st==='ok'?'ok':st==='off'||st==='err'?'bad':'');p.textContent=txt}
 
 /* ---------- Google Drive via connectors ---------- */
-const ERR={bad_key:'Wrong shop key. Check it in Settings → App connection.',network:'No internet, or the Google script URL is wrong.',server:'The Google script had a problem. Try again.',bad_action:'Your Google script is out of date. Paste the latest Code.gs and deploy again.',setup:'Connect the app first: Settings → App connection.'};
+const ERR={bad_key:'Wrong shop key. Check it in Settings → App connection.',network:'Cannot reach your Google script. Check the internet, and in Apps Script set Deploy → Manage deployments → Who has access: Anyone.',server:'The Google script had a problem. Try again.',bad_action:'Your Google script is out of date. Paste the latest Code.gs and deploy again.',setup:'Connect the app first: Settings → App connection.'};
 function errText(e){return(e&&e.code==='server'&&e.message)?'Google script: '+e.message:ERR[e&&e.code]||(e&&e.message)||'Something went wrong.'}
 
 async function api(action,data){if(!API.url||!API.key)throw{code:'setup'};let r;
