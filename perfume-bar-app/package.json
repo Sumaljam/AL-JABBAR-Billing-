@@ -1,0 +1,17 @@
+{
+  "name": "perfume-bar-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Make My Own perfume bar: staff app (Android, Capacitor)",
+  "scripts": {
+    "android:add": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/core": "6.2.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.4"
+  }
+}

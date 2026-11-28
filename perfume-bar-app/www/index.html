@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Make My Own Perfume Bar</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* VOICE everyday working tool for a perfume counter: calm, exact, quick to tap
+   IDEA a perfumer's blending bench: a glass flask filling with coloured accord layers, a lab formula card, a printed bill
+   PICTURE the flask itself, its layers sized by % and labelled in ml, redrawn on every change
+   COLOUR plum band (#3d1d5c), white/ink ground, coral (#e0533d) for the next action, each accord in its own colour
+   TYPE Marcellus for titles (perfume-label lettering) + Manrope for everything else
+   LAYOUT plum header with tabs; steps; laptop = controls left, flask right; phone = title, flask, controls stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120c18);--ink:light-dark(#1d1626,#efe8f4);--mut:light-dark(#62586c,#aa9fb6);--card:light-dark(#ffffff,#1c1424);--soft:light-dark(#f6f0f8,#231a2d);--line:light-dark(#e4dbe9,#3a2e47);--plum:#3d1d5c;--plum2:light-dark(#3d1d5c,#c9a9ea);--acc:#e0533d;--ok:light-dark(#1f7a4d,#6fd3a0);--warn:light-dark(#a3471b,#f0a06e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,42px);letter-spacing:-.01em}
+h2{font-size:24px;margin-bottom:10px}
+h3{font-size:18px;margin:14px 0 8px}
+header{background:var(--plum);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;justify-content:space-between}
+.top p{margin:2px 0 0;color:#dccbe8;font-size:15px}
+.pill{font-size:13px;padding:6px 12px;border-radius:99px;background:#ffffff1f;color:#fff;white-space:nowrap}
+.pill.ok{background:#1f7a4d}.pill.bad{background:#a3471b}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav button{background:none;border:0;color:#dccbe8;font:600 15px Manrope,sans-serif;padding:12px 14px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px;white-space:nowrap}
+nav button.on{background:var(--bg);color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:18px max(4vw,16px) 48px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none}
+.steps button{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:99px;padding:6px 12px;font:600 14px Manrope,sans-serif;min-height:36px}
+.steps button.on{background:var(--plum2);border-color:var(--plum2);color:var(--bg)}
+.steps button:disabled{opacity:.45}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.soft{background:var(--soft)}
+.sticky{position:sticky;top:12px}
+label{display:block;font-size:14px;color:var(--mut);font-weight:600}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus,select:focus,button:focus-visible,textarea:focus{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.hint{color:var(--mut);font-size:14px;margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{--c:#999;display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 12px;min-height:44px;font:600 15px Manrope,sans-serif;cursor:pointer}
+.chip i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none;box-shadow:inset 0 0 0 1px #0002}
+.chip small{font-size:12px;color:var(--mut);font-weight:700}
+.chip.like{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--card))}
+.chip.love{border-color:var(--c);background:color-mix(in srgb,var(--c) 42%,var(--card));box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 40%,transparent)}
+.chip.no{opacity:.55;text-decoration:line-through}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.seg button{min-width:48px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:700 15px Manrope,sans-serif;cursor:pointer}
+.seg button.on{background:var(--plum2);color:var(--bg);border-color:var(--plum2)}
+.btn{min-height:46px;border-radius:12px;border:1.5px solid var(--plum2);background:transparent;color:var(--plum2);font:700 15px Manrope,sans-serif;padding:10px 16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.5;cursor:progress}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.picks p{margin:4px 0;font-size:15px}
+.err{color:var(--warn);font-weight:600;margin:8px 0 0}
+.msg{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:15px}
+.msg.bad{border-color:var(--warn);color:var(--warn)}.msg.good{border-color:var(--ok);color:var(--ok)}
+.sugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.sug{display:flex;flex-direction:column}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-bottom:12px}
+.bar span{display:block;height:100%}
+.tag{margin:2px 0 8px;color:var(--mut);font-size:14px}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}.warn{font-size:13px;color:var(--warn);font-weight:600;margin:6px 0 0}
+.sug .btn{margin-top:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:inset 0 0 0 1px #0002}
+.pm{display:inline-flex;gap:4px}
+.pm button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 17px Manrope,sans-serif;cursor:pointer}
+.scroll{overflow-x:auto}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Manrope,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.fno{font-family:Marcellus,serif;font-size:22px;letter-spacing:.02em}
+.status{font-size:14px;color:var(--mut);margin-top:8px}
+.paper{background:#fff;color:#1d1626;border:1px solid var(--line);border-radius:6px;padding:22px;max-width:620px;box-shadow:0 2px 0 #0000000d}
+.paper h2{color:#3d1d5c;margin:0}.paper td,.paper th{border-color:#e4dbe9;color:#1d1626}.paper .muted{color:#62586c;font-size:13px}
+.paper .fbox{border:1.5px dashed #3d1d5c;border-radius:10px;padding:10px 12px;margin:14px 0}
+.qr{display:grid;place-items:center;background:#fff;padding:14px;border-radius:14px;width:max-content;margin:8px auto}.qr img,.qr canvas{display:block}
+.list button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:10px 2px;font:15px Manrope,sans-serif;cursor:pointer;min-height:44px}
+.list small{color:var(--mut)}
+a{color:var(--plum2);font-weight:700}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.sticky{position:static}.fig{min-height:330px}}
+@media(max-width:600px){h2{font-size:21px}.card{padding:14px}.fig{min-height:300px}table{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Make My Own</h1><p>Custom perfume bar · formula, trial batch, bill</p></div>
+    <span class="pill" id="drive">Connecting…</span>
+  </div>
+  <nav aria-label="Sections">
+    <button data-act="view" data-v="orders" class="on">Orders</button>
+    <button data-act="view" data-v="blend">New blend</button>
+    <button data-act="view" data-v="find">Find formula</button>
+    <button data-act="view" data-v="settings">Settings</button>
+  </nav>
+</header>
+<main>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div id="app"></div>
+</main>
+<script>
+/* ---------- Formula engine (KFF accords) ---------- */
+const ACC=[
+ {n:'Citrus',k:105,r:'T',c:'#f2c230',min:10,max:35,s:0,f:'Citrus',p:['Fresh','Green','Aqua','Floral','Chypre','Woody','Musk']},
+ {n:'Fresh',k:75,r:'T',c:'#79cfc0',min:10,max:25,s:0,f:'Fresh',p:['Citrus','Aqua','Green','Musk','Woody']},
+ {n:'Green',k:160,r:'T',c:'#5aa845',min:5,max:20,s:1,f:'Green',p:['Citrus','Floral','Fresh','Chypre','Woody'],a:['Gourmand','Vanilla']},
+ {n:'Aqua',k:250,r:'T',c:'#3a8fd6',min:5,max:20,s:1,f:'Aquatic',p:['Citrus','Fresh','Woody','Musk','Amber'],a:['Rosy','Gourmand','Spicy']},
+ {n:'Fruity',k:70,r:'T',c:'#f0728f',min:5,max:25,s:0,f:'Fruity',p:['Floral','Rosy','Vanilla','Gourmand','Musk','Citrus'],a:['Leather']},
+ {n:'Spicy',k:165,r:'H',c:'#d9542b',min:5,max:15,s:1,f:'Spicy',p:['Amber','Woody','Leather','Rosy','Oudh','Citrus'],a:['Aqua']},
+ {n:'Floral',k:80,r:'H',c:'#b48ad8',min:10,max:30,s:0,f:'Floral',p:['Rosy','Fruity','Musk','Citrus','Green','Sandal','Vanilla']},
+ {n:'Rosy',k:75,r:'H',c:'#d94a7a',min:10,max:35,s:0,f:'Rose',p:['Oudh','Amber','Musk','Sandal','Spicy','Fruity','Chypre'],a:['Aqua']},
+ {n:'Chypre',k:160,r:'H',c:'#7d8a3c',min:15,max:40,s:0,f:'Chypre',p:['Citrus','Rosy','Woody','Leather','Musk'],a:['Gourmand','Aqua']},
+ {n:'Musk',k:215,r:'B',c:'#cbbfd4',min:10,max:35,s:0,f:'Musky',p:[]},
+ {n:'Woody',k:120,r:'B',c:'#8a5a35',min:10,max:30,s:0,f:'Woody',p:['Citrus','Spicy','Leather','Amber','Aqua','Fresh']},
+ {n:'Sandal',k:165,r:'B',c:'#c99a62',min:10,max:35,s:0,f:'Sandalwood',p:['Rosy','Floral','Vanilla','Amber','Musk']},
+ {n:'Amber',k:320,r:'B',c:'#d97a1f',min:10,max:35,s:0,f:'Amber',p:['Spicy','Vanilla','Woody','Rosy','Oudh','Leather']},
+ {n:'Vanilla',k:150,r:'B',c:'#ead39a',min:5,max:30,s:0,f:'Vanilla',p:['Gourmand','Amber','Fruity','Floral','Sandal','Musk'],a:['Green']},
+ {n:'Gourmand',k:110,r:'B',c:'#b57440',min:5,max:25,s:0,f:'Gourmand',p:['Vanilla','Fruity','Amber','Musk'],a:['Green','Aqua','Chypre','Leather']},
+ {n:'Leather',k:305,r:'B',c:'#5a3a2a',min:5,max:25,s:1,f:'Leather',p:['Spicy','Woody','Amber','Oudh','Chypre'],a:['Fruity','Gourmand']},
+ {n:'Oudh',k:360,r:'B',c:'#4a2340',min:5,max:20,s:1,f:'Oud',p:['Rosy','Amber','Spicy','Sandal','Leather']}
+];
+const A=Object.fromEntries(ACC.map(a=>[a.n,a]));
+const ROLE={T:'Top',H:'Heart',B:'Base'};
+const RO={};function rl(n){return RO[n]||A[n].r}
+const PROFILES={Balanced:[25,30,45],'Fresh-forward':[35,25,40],Rich:[15,30,55]};
+
+function pairScore(x,y){
+  if(x==='Musk'||y==='Musk')return 1;
+  const a=A[x],b=A[y];
+  if((a.a||[]).includes(y)||(b.a||[]).includes(x))return -5;
+  if(a.p.includes(y)||b.p.includes(x))return 2;
+  return 0;
+}
+function clashesOf(list){
+  const out=[];
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++)if(pairScore(list[i],list[j])<0)out.push(list[i]+' + '+list[j]);
+  return out;
+}
+
+/* weights: {name: w}. returns [{n,p}] integer % summing to 100 */
+function allocate(names,weights,profile,helpers){
+  const sh={T:profile[0],H:profile[1],B:profile[2]};
+  const g={T:[],H:[],B:[]};
+  names.forEach(n=>g[rl(n)].push(n));
+  if(!g.H.length&&g.T.length&&g.B.length){sh.T+=sh.H*0.6;sh.B+=sh.H*0.4;sh.H=0}
+  if(!g.T.length&&g.H.length&&g.B.length){sh.H+=sh.T*0.5;sh.B+=sh.T*0.5;sh.T=0}
+  let tot=0;for(const k in g)if(g[k].length)tot+=sh[k];
+  const pct={};
+  for(const k in g){const L=g[k];if(!L.length)continue;const s=sh[k]/tot*100;const sw=L.reduce((t,n)=>t+weights[n],0);L.forEach(n=>pct[n]=s*weights[n]/sw);}
+  let mx=Object.fromEntries(names.map(n=>[n,(helpers||[]).includes(n)?Math.min(A[n].max,20):A[n].max]));
+  const smax=names.reduce((t,n)=>t+mx[n],0);
+  if(smax<100)names.forEach(n=>mx[n]=mx[n]*100/smax);
+  const mn=Object.fromEntries(names.map(n=>[n,Math.min(A[n].min,100/names.length)]));
+  const fixed=new Set();
+  for(let it=0;it<40;it++){
+    let bad=false;
+    for(const n of names){if(fixed.has(n))continue;if(pct[n]>mx[n]+1e-9){pct[n]=mx[n];fixed.add(n);bad=true}else if(pct[n]<mn[n]-1e-9){pct[n]=mn[n];fixed.add(n);bad=true}}
+    const free=names.filter(n=>!fixed.has(n));
+    const fs=names.filter(n=>fixed.has(n)).reduce((t,n)=>t+pct[n],0);
+    const cs=free.reduce((t,n)=>t+pct[n],0);
+    if(free.length&&cs>0)free.forEach(n=>pct[n]=pct[n]*(100-fs)/cs);
+    if(!bad)break;
+  }
+  return roundTo100(names.map(n=>({n,p:pct[n],r:rl(n)})),mx);
+}
+function roundTo100(list,mx){
+  const out=list.map(x=>({n:x.n,r:x.r,p:Math.floor(x.p),fr:x.p-Math.floor(x.p)}));
+  let left=100-out.reduce((t,x)=>t+x.p,0);
+  const order=[...out].sort((a,b)=>b.fr-a.fr);
+  let i=0,guard=0;
+  while(left>0&&guard<500){const x=order[i%order.length];if(!mx||x.p+1<=Math.ceil(mx[x.n])){x.p++;left--;}i++;guard++;}
+  while(left<0&&guard<1000){const x=order[order.length-1-(i%order.length)];if(x.p>1){x.p--;left++;}i++;guard++;}
+  return out.map(x=>x.r?{n:x.n,p:x.p,r:x.r}:{n:x.n,p:x.p});
+}
+function familyName(f){
+  const s=f.filter(x=>x.n!=='Musk').sort((a,b)=>b.p-a.p);
+  if(!s.length)return 'Soft Musk';
+  if(s.length===1)return A[s[0].n].f+' Musk';
+  const a=A[s[0].n].f,b=A[s[1].n].f;
+  return a===b?a:a+' '+b;
+}
+function sortFormula(f){const o={T:0,H:1,B:2};return f.sort((a,b)=>o[a.r||A[a.n].r]-o[b.r||A[b.n].r]||b.p-a.p);}
+
+/* prefs {name: 2 love | 1 like | -1 no}; opts {max, count, oudh} */
+function generate(prefs,opts){
+  for(const k in RO)delete RO[k];Object.assign(RO,opts.roles||{});
+  const avail=ACC.filter(a=>a.n!=='Oudh'||opts.oudh).map(a=>a.n);
+  const banned=new Set(Object.keys(prefs).filter(k=>prefs[k]<0));
+  const liked=avail.filter(n=>prefs[n]>0).sort((x,y)=>prefs[y]-prefs[x]).slice(0,10);
+  if(!liked.length)return{error:'Tap at least one accord the customer likes.'};
+  const maxK=Math.max(2,Math.min(6,opts.max||5));
+  const pickBest=(cands,S)=>{let best=null,bs=-1e9;for(const c of cands){if(banned.has(c)||S.includes(c)||!avail.includes(c)||liked.includes(c))continue;const s=S.reduce((t,n)=>t+pairScore(c,n),0);if(s>bs){bs=s;best=c}}return best?{n:best,s:bs}:null};
+  const helpersFor=S=>{
+    const roles=new Set(S.map(n=>rl(n)));const h=[];let room=maxK-S.length;
+    const cur=()=>[...S,...h];
+    const nonMuskBase=S.some(n=>rl(n)==='B'&&n!=='Musk');
+    if(!S.includes('Musk')&&!banned.has('Musk')&&room>0){h.push('Musk');room--}
+    if(!nonMuskBase&&room>0){const b=pickBest(['Woody','Amber','Sandal','Vanilla'],cur());if(b&&b.s>=2){h.push(b.n);room--}}
+    if(!roles.has('T')&&!roles.has('H')&&room>0){const t=pickBest(['Citrus','Fresh','Spicy','Floral','Chypre','Fruity'],cur());if(t&&t.s>=2){h.push(t.n);room--}}
+    const capSum=()=>cur().reduce((t,n)=>t+(h.includes(n)?Math.min(A[n].max,20):A[n].max),0);
+    while(capSum()<100&&room>0){const c=pickBest(avail,cur());if(!c||c.s<0)break;h.push(c.n);room--}
+    return h;
+  };
+  const combos=[];
+  const minK=Math.min(2,liked.length),topK=Math.min(liked.length,maxK);
+  const rec=(start,S)=>{
+    if(S.length>=minK&&S.length<=topK){
+      const h=helpersFor(S);const all=[...S,...h];
+      const roles=new Set(all.map(n=>rl(n)));
+      let ps=0,pc=0;for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){ps+=pairScore(all[i],all[j]);pc++}
+      const avg=pc?ps/pc:0;
+      const pref=S.reduce((t,n)=>t+prefs[n],0);
+      const strong=all.filter(n=>A[n].s).length;
+      const cov=(roles.has('T')?1.5:0)+(roles.has('H')?1.5:0)+(roles.has('B')?2:-3);
+      const score=pref*1.3+avg*1.5+cov-Math.max(0,strong-1)*1.5-h.length*0.3;
+      combos.push({S:[...S],h,all,score,clash:clashesOf(all)});
+    }
+    if(S.length>=topK)return;
+    for(let i=start;i<liked.length;i++){S.push(liked[i]);rec(i+1,S);S.pop()}
+  };
+  rec(0,[]);
+  combos.sort((a,b)=>b.score-a.score);
+  const want=Math.max(1,opts.count||6),out=[],seen=new Set();
+  const make=(c,prof)=>{
+    const w={};c.all.forEach(n=>{w[n]=(c.h.includes(n)?0.6:prefs[n]===2?1.6:1)*(A[n].s?0.6:1)});
+    const f=sortFormula(allocate(c.all,w,PROFILES[prof],c.h));
+    const sig=f.map(x=>x.n+x.p).join('|');
+    if(seen.has(sig))return;seen.add(sig);
+    out.push({f,profile:prof,name:familyName(f),helpers:c.h,clash:c.clash,score:c.score});
+  };
+  const alt=c=>{const t=c.all.filter(n=>rl(n)==='T').length,b=c.all.filter(n=>rl(n)==='B'&&n!=='Musk').length;return t>=b?'Fresh-forward':'Rich'};
+  const first=PROFILES[opts.profile]?opts.profile:'Balanced';
+  combos.forEach((c,i)=>{if(out.length<want)make(c,first);if(i<2&&out.length<want)make(c,first==='Balanced'?alt(c):'Balanced')});
+  for(const prof of ['Balanced','Fresh-forward','Rich'])for(const c of combos){if(out.length>=want)break;make(c,prof)}
+  return{list:out.slice(0,want),combos:combos.length};
+}
+
+/* change one accord by delta and rebalance the rest to keep 100 */
+function tweak(f,name,delta){
+  const cur=f.find(x=>x.n===name);if(!cur)return f;
+  const others=f.filter(x=>x!==cur);if(!others.length)return f;
+  const nv=Math.max(1,Math.min(95,cur.p+delta));const d=nv-cur.p;if(!d)return f;
+  cur.p=nv;const so=others.reduce((t,x)=>t+x.p,0);
+  others.forEach(x=>x.p=Math.max(1,x.p-d*x.p/so));
+  const r=roundTo100(f.map(x=>({n:x.n,r:x.r,p:x===cur?cur.p:x.p})));
+  // keep the edited accord exactly where it was set
+  const diff=r.find(x=>x.n===name).p-nv;
+  if(diff){const big=r.filter(x=>x.n!==name).sort((a,b)=>b.p-a.p)[0];big.p+=diff;r.find(x=>x.n===name).p=nv}
+  return sortFormula(r);
+}
+function addAccord(f,name){if(f.some(x=>x.n===name))return f;const g=[...f.map(x=>({...x})),{n:name,p:0}];return tweak(g,name,8)}
+function removeAccord(f,name){const g=f.filter(x=>x.n!==name).map(x=>({...x}));if(!g.length)return f;const s=g.reduce((t,x)=>t+x.p,0);return sortFormula(roundTo100(g.map(x=>({n:x.n,r:x.r,p:x.p*100/s}))))}
+function mlFor(bottle,conc,p){return bottle*conc/100*p/100}
+
+if(typeof module!=='undefined')module.exports={ACC,A,rl,generate,tweak,addAccord,removeAccord,allocate,mlFor,clashesOf,familyName};
+
+</script>
+<script>
+{
+const SHEET_ID='1fJwgTy75ckHznN7vynEKQAhpDojuJJriGErgPqJMUgQ';
+const BILLS_FOLDER='1uSYA726xqb3YGy_9kDC9zyBtcS77rQRI';
+const REGISTER_URL='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/edit';
+const BILLS_URL='https://drive.google.com/drive/folders/'+BILLS_FOLDER;
+const KEYS=['shop_name','shop_address','shop_phone','gstin','gst_registered','gst_rate','hsn','prices_include_gst','price_30','price_50','price_100','price_per_ml','concentration','fixative','trial_ml','formula_prefix','bill_prefix','max_accords','oudh_in_stock','cost_bottle_30','cost_bottle_50','cost_bottle_100','cost_bag','cost_alcohol_ml','cost_fixative_ml','cost_trial','target_margin','tally_form_id'];
+const LABEL={shop_name:'Shop name (on bill)',shop_address:'Address',shop_phone:'Phone',gstin:'GSTIN',gst_registered:'GST registered (yes/no)',gst_rate:'GST %',hsn:'HSN code',prices_include_gst:'Prices include GST (yes/no)',price_30:'Price 30 ml (Rs)',price_50:'Price 50 ml (Rs)',price_100:'Price 100 ml (Rs)',price_per_ml:'Price per ml, other sizes (Rs)',concentration:'Accord concentration %',fixative:'Fixative % (Luzi)',trial_ml:'Trial batch (ml)',formula_prefix:'Formula no. prefix',bill_prefix:'Bill no. prefix',max_accords:'Accords per perfume',oudh_in_stock:'KFF Oudh in stock (yes/no)',cost_bottle_30:'Cost: 30 ml bottle (Rs)',cost_bottle_50:'Cost: 50 ml bottle (Rs)',cost_bottle_100:'Cost: 100 ml bottle (Rs)',cost_bag:'Cost: bag (Rs)',cost_alcohol_ml:'Cost: alcohol per ml (Rs)',cost_fixative_ml:'Cost: fixative per ml (Rs)',cost_trial:'Cost: one trial batch (Rs)',target_margin:'Target margin %',tally_form_id:'Order form id (Tally)'};
+const DEF={shop_name:'My Perfume Bar',shop_address:'',shop_phone:'',gstin:'',gst_registered:'no',gst_rate:'18',hsn:'3303',prices_include_gst:'yes',price_30:'399',price_50:'599',price_100:'1100',price_per_ml:'13',concentration:'20',fixative:'2',trial_ml:'10',formula_prefix:'MMO',bill_prefix:'INV',max_accords:'5',oudh_in_stock:'no',cost_bottle_30:'32',cost_bottle_50:'38',cost_bottle_100:'46',cost_bag:'9',cost_alcohol_ml:'0.6',cost_fixative_ml:'5',cost_trial:'23',target_margin:'50',tally_form_id:'Kp1Wz8'};
+const ls={get(k,d){try{const v=localStorage.getItem('mmo_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mmo_'+k,JSON.stringify(v))}catch(e){}}};
+let SET={...DEF,...ls.get('settings',{})};
+const num=(k)=>parseFloat(SET[k])||0;
+const yes=(k)=>String(SET[k]).trim().toLowerCase().startsWith('y');
+const fresh=()=>({view:'orders',step:1,maxStep:1,prefs:{},roles:{},profile:null,orderId:'',fragName:'',nameSeed:0,showDone:false,cust:{name:'',phone:''},maxAcc:num('max_accords')||5,count:6,sug:[],f:[],helpers:[],fname:'',fno:null,savedSig:null,trial:num('trial_ml')||10,conc:num('concentration')||20,fix:num('fixative'),notes:'',bottle:50,qty:1,price:null,disc:0,bill:null,repeat:false,found:null,findQ:'',findMl:50});
+let S=fresh();
+let driveState='wait',REG=null,busy=false,lastRetry=null,ORD=null,ordErr='',ordAt='',poll=null;
+const BAKED=(window.MMO_CONFIG&&window.MMO_CONFIG.url)||'';
+let API={url:ls.get('api_url','')||BAKED,key:ls.get('api_key','')};
+const formUrl=()=>'https://tally.so/r/'+encodeURIComponent(SET.tally_form_id||'Kp1Wz8');
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ml=v=>(Math.round(v*100)/100).toFixed(2);
+const inr=(v,d=0)=>'Rs '+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sig=()=>S.f.map(x=>x.n+x.p).join('|')+'@'+S.conc+'/'+S.fix;
+const ftext=f=>f.map(x=>x.n+' '+x.p+'%').join(' | ');
+const pad=(n,w)=>String(n).padStart(w,'0');
+function now(){const d=new Date();return pad(d.getDate(),2)+'-'+pad(d.getMonth()+1,2)+'-'+d.getFullYear()+' '+pad(d.getHours(),2)+':'+pad(d.getMinutes(),2)}
+function fy(){const d=new Date();const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return pad(y%100,2)+'-'+pad((y+1)%100,2)}
+
+function say(t,kind,retry){lastRetry=retry||null;$('#msg').innerHTML=t?`<div class="msg ${kind||''}">${esc(t)}${retry?' <button class="btn" data-act="retry" style="margin-left:8px;min-height:36px;padding:4px 12px">Try again</button>':''}</div>`:''}
+function setDrive(st,txt){driveState=st;const p=$('#drive');p.className='pill '+(st==='ok'?'ok':st==='off'||st==='err'?'bad':'');p.textContent=txt}
+
+/* ---------- Google Drive via connectors ---------- */
+const ERR={bad_key:'Wrong shop key. Check it in Settings → App connection.',network:'No internet, or the Google script URL is wrong.',server:'The Google script had a problem. Try again.',bad_action:'Your Google script is out of date. Paste the latest Code.gs and deploy again.',setup:'Connect the app first: Settings → App connection.'};
+function errText(e){return(e&&e.code==='server'&&e.message)?'Google script: '+e.message:ERR[e&&e.code]||(e&&e.message)||'Something went wrong.'}
+
+async function api(action,data){if(!API.url||!API.key)throw{code:'setup'};let r;
+  try{r=await fetch(API.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...(data||{}),action,key:API.key}),redirect:'follow'})}catch(e){throw{code:'network'}}
+  let j;try{j=await r.json()}catch(e){throw{code:'server',message:'unexpected answer. Check the web app URL and that access is set to Anyone.'}}if(!j||!j.ok)throw{code:(j&&j.code)||'server',message:j&&j.error};return j.data}
+
+async function loadReg(){const v=await api('register');if(!Array.isArray(v))throw{code:'server',message:'could not read the register'};REG=v;ls.set('reg',v.slice(-300));return v}
+function allRows(){return[...(REG||ls.get('reg',[])),...ls.get('pending',[])]}
+async function addRow(row){
+  if(driveState==='ok'){try{await api('append',{rows:[row]});(REG=REG||[]).push(row);return 'drive'}catch(e){
+    if(['network','server'].includes(e.code)){try{await loadReg();if(REG.some(r=>r[0]===row[0]&&r[2]===row[2]&&r[1]===row[1]))return 'drive'}catch(_){}}
+    say(errText(e)+' Saved on this phone for now; sync it from Settings.','bad')}}
+  const p=ls.get('pending',[]);p.push(row);ls.set('pending',p);return 'local'
+}
+async function bootDrive(){
+
+
+  if(!API.url||!API.key){setDrive('off','Not connected');ordErr=ERR.setup;ORD=ORD||[];S.view='settings';render();return}
+  setDrive('wait','Connecting…');try{const v=await api('settings')||{};const m={};Object.keys(v).forEach(k=>{if(KEYS.includes(k))m[k]=v[k]??''});SET={...DEF,...m};ls.set('settings',SET);
+    S.conc=num('concentration')||20;S.fix=num('fixative');S.trial=num('trial_ml')||10;S.maxAcc=num('max_accords')||5;
+    setDrive('ok','Connected to Google Drive');say('');render();if(S.view==='orders')refreshOrders()}
+  catch(e){setDrive('err','Not connected');say(errText(e),'bad',bootDrive)}
+}
+
+/* ---------- numbers ---------- */
+function newFno(){const d=new Date();const pre=(SET.formula_prefix||'MMO').toUpperCase().replace(/[^A-Z0-9]/g,'')||'MMO';const al='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';let id;const used=new Set(allRows().map(r=>r[0]));do{id=pre+'-'+pad(d.getFullYear()%100,2)+pad(d.getMonth()+1,2)+pad(d.getDate(),2)+'-'+Array.from({length:4},()=>al[Math.floor(Math.random()*al.length)]).join('')}while(used.has(id));return id}
+function billPre(){return(SET.bill_prefix||'INV').toUpperCase().replace(/[^A-Z0-9]/g,'')+'/'+fy()+'/'}
+function newBillNo(){const pre=billPre();let m=0;allRows().forEach(r=>{const b=String(r[12]||'');if(b.startsWith(pre)){const n=parseInt(b.slice(pre.length),10);if(n>m)m=n}});return pre+pad(m+1,4)}
+function priceFor(b){return b===30?num('price_30'):b===50?num('price_50'):b===100?num('price_100'):Math.round(b*num('price_per_ml'))}
+function money(){const gross=Math.max(0,(S.price??priceFor(S.bottle))*S.qty-(S.disc||0));const r=num('gst_rate');
+  if(!yes('gst_registered'))return{gross,taxable:gross,tax:0,total:gross,reg:false,r};
+  if(yes('prices_include_gst')){const taxable=gross/(1+r/100);return{gross,taxable,tax:gross-taxable,total:gross,reg:true,r}}
+  return{gross,taxable:gross,tax:gross*r/100,total:gross*(1+r/100),reg:true,r}}
+function rowFor(status,extra){const m=extra||{};return[S.fno,now(),status,S.cust.name,S.cust.phone,Object.keys(S.prefs).filter(k=>S.prefs[k]>0).map(k=>k+(S.prefs[k]===2?' (love)':'')).join(', '),S.f.map(x=>x.n).join(', '),ftext(S.f),S.conc,S.fix,S.trial,m.bottle??'',m.bill??'',m.date??'',m.price??'',m.gst??'',m.total??'',S.notes,JSON.stringify({v:1,f:S.f.map(x=>[x.n,x.p,x.r||A[x.n].r]),c:S.conc,x:S.fix,name:S.fname,fn:S.fragName}),S.fragName,S.orderId]}
+
+/* ---------- cost, margin, names ---------- */
+function costs(bottle,qty){const cml=bottle*S.conc/100,fml=bottle*S.fix/100;const acc=S.f.reduce((t,x)=>t+mlFor(bottle,S.conc,x.p)*A[x.n].k/25,0);
+  const fix=fml*num('cost_fixative_ml'),alc=Math.max(0,bottle-cml-fml)*num('cost_alcohol_ml');const bt=bottle<=30?num('cost_bottle_30'):bottle<=50?num('cost_bottle_50'):num('cost_bottle_100');const bag=num('cost_bag');
+  const each=acc+fix+alc+bt+bag;return{acc,fix,alc,bt,bag,trial:num('cost_trial'),each,total:each*qty+num('cost_trial')}}
+const ADJ={Citrus:['Sunlit','Golden','Zesty'],Fresh:['Morning','Crisp','Clear'],Green:['Monsoon','Verdant','Garden'],Aqua:['Ocean','Tidal','Azure'],Fruity:['Orchard','Berry','Peach'],Spicy:['Saffron','Spiced','Fiery'],Floral:['Blooming','Petal','Jasmine'],Rosy:['Gulab','Crimson','Rose'],Chypre:['Emerald','Mossy','Silken'],Musk:['Soft','Silken','Hushed'],Woody:['Cedar','Forest','Smoky'],Sandal:['Chandan','Temple','Creamy'],Amber:['Golden','Glowing','Royal'],Vanilla:['Sweet','Velvet','Honeyed'],Gourmand:['Caramel','Sugared','Toffee'],Leather:['Midnight','Noir','Rugged'],Oudh:['Royal','Majestic','Dark']};
+const NOUN={Musk:['Whisper','Silk','Cloud'],Woody:['Timber','Grove','Trail'],Sandal:['Chandan','Halo','Temple'],Amber:['Ember','Glow','Dusk'],Vanilla:['Dream','Velvet','Cream'],Gourmand:['Treat','Toffee','Delight'],Leather:['Saddle','Noir','Trail'],Oudh:['Royale','Majesty','Night'],Citrus:['Sun','Zest','Bloom'],Fresh:['Breeze','Morning','Air'],Green:['Leaf','Garden','Rain'],Aqua:['Tide','Wave','Coast'],Fruity:['Orchard','Berry','Nectar'],Spicy:['Spice','Fire','Route'],Floral:['Bloom','Petal','Garden'],Rosy:['Rose','Gulab','Petal'],Chypre:['Moss','Grove','Classic']};
+function usedNames(){return new Set(allRows().map(r=>String(r[19]||'').trim().toLowerCase()).filter(Boolean))}
+function nameIdeas(){const f=[...S.f].sort((a,b)=>b.p-a.p);const role=x=>x.r||A[x.n].r;
+  const up=f.filter(x=>role(x)!=='B'),base=f.filter(x=>role(x)==='B'&&x.n!=='Musk');const a1=(up[0]||f[0]).n,a2=(up[1]||up[0]||f[0]).n,b1=(base[0]||f.find(x=>role(x)==='B')||f[f.length-1]).n;
+  const first=String(S.cust.name||'').trim().split(/\s+/)[0];const who=first?first.charAt(0).toUpperCase()+first.slice(1)+"'s ":'';
+  const adjs=[...new Set([...ADJ[a1],...ADJ[a2]])],nouns=NOUN[b1];const used=usedNames();const out=[];const tot=adjs.length*nouns.length;
+  for(let i=0;i<tot&&out.length<3;i++){const k=(i+S.nameSeed*3)%tot;const ad=adjs[k%adjs.length],no=nouns[Math.floor(k/adjs.length)%nouns.length];if(ad===no)continue;const n=who+ad+' '+no;if(!used.has(n.toLowerCase())&&!out.includes(n))out.push(n)}
+  let x=2;while(!out.length){const n=(who+ADJ[a1][0]+' '+NOUN[b1][0]+' '+['II','III','IV','V','VI','VII'][x-2]).trim();if(!used.has(n.toLowerCase())||x>7)out.push(n);x++}return out}
+/* ---------- customer orders (QR form) ---------- */
+function pickJSON(res){if(!res)return null;if(res.structuredContent&&typeof res.structuredContent==='object')return res.structuredContent;const p=res.payload;if(p&&typeof p==='object')return p;
+  for(const b of res.content||[]){if(b&&b.type==='text'){const t=String(b.text||'');const i=t.indexOf('{');if(i>=0){try{return JSON.parse(t.slice(i))}catch(e){}}}}
+  if(typeof p==='string'){const i=p.indexOf('{');if(i>=0){try{return JSON.parse(p.slice(i))}catch(e){}}}return null}
+function textOf(a){if(a==null)return'';if(typeof a==='string'||typeof a==='number')return String(a);if(Array.isArray(a))return a.map(textOf).filter(Boolean).join(', ');if(typeof a==='object')return textOf(a.text??a.label??a.value??a.name??a.answer??'');return''}
+const ALIAS={Rose:'Rosy',Sandalwood:'Sandal',Oud:'Oudh'};
+const ACCRE='Citrus|Fresh|Green|Aqua|Fruity|Spicy|Floral|Rose|Rosy|Chypre|Musk|Woody|Sandalwood|Sandal|Amber|Vanilla|Gourmand|Leather|Oudh|Oud';
+function accIn(t,colon){const re=new RegExp('\\b('+ACCRE+')\\b'+(colon?'\\s*:':''),'g');const out=[];let m;while((m=re.exec(String(t)))){const n=ALIAS[m[1]]||m[1];if(A[n]&&!out.includes(n))out.push(n)}return out}
+function parseOrders(j){const d=(j&&j.data)||j||{};const qs={};(d.questions||[]).forEach(q=>qs[q.id]=q.label||q.title||'');
+  return(d.submissions||[]).map(sb=>{const f={};const rs=sb.responses||sb.fields||sb.answers||[];
+    (Array.isArray(rs)?rs:Object.entries(rs).map(([k,v])=>({questionId:k,answer:v}))).forEach(r=>{const lab=r.label||r.title||qs[r.questionId||r.question_id||r.key||r.id]||'';f[lab]=textOf(r.answer??r.value??r.formattedAnswer??r.text)});
+    const g=re=>{const k=Object.keys(f).find(x=>re.test(x));return k?f[k]:''};
+    const feel=g(/feel/i),size=(g(/bottle/i).match(/(\d+)\s*ml/i)||[])[1];
+    return{id:String(sb.id||sb.submissionId||''),at:String(sb.submittedAt||sb.createdAt||''),name:g(/name/i),phone:g(/whatsapp|phone/i),who:g(/who is it/i),
+      top:accIn(g(/^top/i),true),mid:accIn(g(/^middle|heart/i),true),base:accIn(g(/^base/i),true),no:accIn(g(/like\?|don.?t like/i),false),
+      profile:/light/i.test(feel)?'Fresh-forward':/rich/i.test(feel)?'Rich':'Balanced',feel,size:size?+size:null,notes:g(/anything else/i)}}).filter(o=>o.id)}
+async function loadOrders(){if(driveState!=='ok'){ordErr=ERR.setup;return}
+  try{const rows=await api('orders')||[];ORD=rows.filter(r=>r[0]).map(r=>{const feel=r[9]||'';const size=(String(r[10]).match(/(\d+)\s*ml/i)||[])[1];return{id:r[0],at:r[1],name:r[2],phone:r[3],who:r[4],top:accIn(r[5],true),mid:accIn(r[6],true),base:accIn(r[7],true),no:accIn(r[8],false),feel,profile:/light/i.test(feel)?'Fresh-forward':/rich/i.test(feel)?'Rich':'Balanced',size:size?+size:null,notes:r[11]||''}}).sort((a,b)=>String(b.at).localeCompare(String(a.at)));ordErr='';ordAt=now().slice(11)}
+  catch(e){ordErr=errText(e)}}
+function orderStatus(id){let st='New';allRows().forEach(r=>{if(String(r[20]||'')===id)st=/sold|sale/i.test(r[2])?'Sold':st==='Sold'?st:'Trial saved'});return st}
+function loadOrder(o){const keep=S.showDone;S=fresh();S.showDone=keep;S.view='blend';S.cust={name:o.name,phone:o.phone};S.orderId=o.id;
+  const set=(L,r)=>L.forEach(n=>{S.prefs[n]=2;S.roles[n]=r});o.no.forEach(n=>S.prefs[n]=-1);set(o.top,'T');set(o.mid,'H');set(o.base,'B');
+  S.profile=o.profile;if(o.size)S.bottle=o.size;S.notes=[o.who,o.feel,o.notes].filter(Boolean).join(' · ');
+  const picks=Object.keys(S.prefs).filter(k=>S.prefs[k]>0).length;S.maxAcc=Math.min(6,Math.max(num('max_accords')||5,picks+1));gen()}
+function timeAgo(t){const d=new Date(t);if(isNaN(d))return'';const m=Math.round((Date.now()-d)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':d.toLocaleDateString('en-IN')}
+
+/* ---------- views ---------- */
+const STEPS=['Accords','Options','Trial','Build','Bill'];
+function stepper(){return`<ol class="steps">${STEPS.map((t,i)=>`<li><button data-act="step" data-s="${i+1}" class="${S.step===i+1?'on':''}" ${i+1>S.maxStep?'disabled':''}>${i+1}. ${t}</button></li>`).join('')}</ol>`}
+function chip(a){const st=S.prefs[a.n];const cls=st===2?'love':st===1?'like':st===-1?'no':'';const oos=a.n==='Oudh'&&!yes('oudh_in_stock');
+  return`<button class="chip ${cls}" data-act="acc" data-n="${a.n}" style="--c:${a.c}" ${oos?'disabled':''}><i></i>${a.n}<small>${oos?'Out of stock':st===2?'Love':st===1?'Like':st===-1?'No':''}</small></button>`}
+function seg(act,vals,cur){return`<div class="seg">${vals.map(v=>`<button data-act="${act}" data-v="${v}" class="${cur===v?'on':''}">${v}</button>`).join('')}</div>`}
+function vPick(){const by=v=>Object.keys(S.prefs).filter(k=>S.prefs[k]===v);
+  return`<div class="grid2"><section class="card"><h2>Who is it for?</h2>
+  <div class="row"><label>Customer name<input id="c-name" value="${esc(S.cust.name)}" autocomplete="off"></label><label>Phone<input id="c-phone" inputmode="tel" value="${esc(S.cust.phone)}" autocomplete="off"></label></div>
+  <h2>Which accords do they like?</h2><p class="hint">Let them smell the strips. Tap once for Like, twice for Love, three times for No.</p>
+  ${['T','H','B'].map(r=>`<h3>${ROLE[r]} notes</h3><div class="chips">${ACC.filter(a=>a.r===r).map(chip).join('')}</div>`).join('')}</section>
+  <aside class="card soft sticky"><h2>Their picks</h2><div class="picks">
+  <p><b>Love:</b> ${esc(by(2).join(', ')||'none yet')}</p><p><b>Like:</b> ${esc(by(1).join(', ')||'none yet')}</p><p><b>No:</b> ${esc(by(-1).join(', ')||'none')}</p></div>
+  <h3>Accords in one perfume</h3>${seg('maxacc',[3,4,5,6],S.maxAcc)}
+  <h3>How many formulas to suggest</h3>${seg('count',[3,6,9,12],S.count)}
+  <button class="btn pri" data-act="gen" style="width:100%">Make formulas</button><p class="err" id="gen-err"></p>
+  <p class="hint" style="margin-top:12px">The app adds Musk (and a matching base) for balance when needed, keeps strong accords low and avoids clashing pairs.</p></aside></div>`}
+function vSug(){return`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:12px"><h2 style="margin:0">${S.sug.length} formulas for ${esc(S.cust.name||'this customer')}</h2><button class="btn" data-act="more">Show 3 more</button></div>
+  <div class="sugs">${S.sug.map((s,i)=>`<article class="card sug"><div class="bar">${s.f.map(x=>`<span style="width:${x.p}%;background:${A[x.n].c}"></span>`).join('')}</div>
+  <h3 style="margin-top:0">${esc(s.name)}</h3><p class="tag">${s.profile} · ${s.f.length} accords</p>
+  <table><tbody>${s.f.map(x=>`<tr><td><span class="dot" style="background:${A[x.n].c}"></span>${x.n}</td><td class="hint">${ROLE[A[x.n].r]}</td><td class="n">${x.p}%</td></tr>`).join('')}</tbody></table>
+  ${s.helpers.length?`<p class="note">Added for balance: ${s.helpers.join(', ')}</p>`:''}${s.clash.length?`<p class="warn">Careful: ${s.clash.join(', ')} can clash</p>`:''}
+  <div class="btns"><button class="btn pri" data-act="pick" data-i="${i}">Make trial</button></div></article>`).join('')}</div>`}
+function fStatus(){if(!S.fno)return'Not saved yet. It gets a formula number when you save the trial or make the bill.';if(S.savedSig!==sig())return'Changed since '+S.fno+' was saved: it will get a new formula number.';return'Saved as '+S.fno}
+function mixTable(bottle,editable,F,conc,fix){F=F||S.f;conc=conc??S.conc;fix=fix??S.fix;const c=bottle*conc/100,fx=bottle*fix/100,al=bottle-c-fx;
+  return`<div class="scroll"><table><thead><tr><th>Accord</th><th class="n">%</th><th class="n">ml</th>${editable?'<th class="n">Adjust</th>':''}</tr></thead><tbody>
+  ${F.map(x=>`<tr><td><span class="dot" style="background:${A[x.n].c}"></span>${x.n} <small class="hint">${ROLE[x.r||A[x.n].r]}</small></td><td class="n">${x.p}%</td><td class="n">${ml(mlFor(bottle,conc,x.p))}</td>${editable?`<td class="n"><span class="pm"><button data-act="tw" data-n="${x.n}" data-d="-1" aria-label="Less ${x.n}">−</button><button data-act="tw" data-n="${x.n}" data-d="1" aria-label="More ${x.n}">+</button><button data-act="rm" data-n="${x.n}" aria-label="Remove ${x.n}">×</button></span></td>`:''}</tr>`).join('')}
+  <tr class="tot"><td>Accords total</td><td class="n">100%</td><td class="n">${ml(c)}</td>${editable?'<td></td>':''}</tr>
+  <tr><td>Luzi fixative</td><td class="n">${fix}% of bottle</td><td class="n">${ml(fx)}</td>${editable?'<td></td>':''}</tr>
+  <tr><td>Perfumer's alcohol</td><td class="n"></td><td class="n">${ml(al)}</td>${editable?'<td></td>':''}</tr>
+  <tr class="tot"><td>Bottle</td><td class="n"></td><td class="n">${ml(bottle)}</td>${editable?'<td></td>':''}</tr></tbody></table></div>`}
+function vTrial(){const avail=ACC.filter(a=>!S.f.some(x=>x.n===a.n)&&(a.n!=='Oudh'||yes('oudh_in_stock')));
+  return`<div class="grid2"><section class="card"><h2>Trial batch · ${esc(S.fname)}</h2>
+  <div class="row"><label>Trial size (ml)<input id="t-ml" type="number" min="2" step="1" value="${S.trial}"></label><label>Concentration %<input id="t-conc" type="number" min="5" max="40" step="1" value="${S.conc}"></label><label>Fixative %<input id="t-fix" type="number" min="0" max="5" step="0.5" value="${S.fix}"></label></div>
+  ${mixTable(S.trial,true)}
+  <div class="row" style="margin-top:12px"><label>Add an accord<select id="t-add"><option value="">Choose…</option>${avail.map(a=>`<option>${a.n}</option>`).join('')}</select></label><label>Notes<input id="t-notes" value="${esc(S.notes)}" placeholder="e.g. wants it a little sweeter"></label></div>
+  <p class="hint">Mix accords first, then fixative, then alcohol. Use 1 ml syringes. Smell on a strip after 10 minutes and on skin after 1 hour.</p>
+  <p class="status">${esc(fStatus())}</p>
+  <div class="btns"><button class="btn" data-act="savetrial">Save trial to Drive</button><button class="btn pri" data-act="tobuild">Customer likes it →</button></div></section>
+  <aside class="card sticky"><div class="fig"><svg id="flask" role="img" aria-label="Flask showing the formula layers"></svg></div></aside></div>`}
+function vBuild(){const m=money();const p=S.price??priceFor(S.bottle);const c=costs(S.bottle,S.qty);const net=m.taxable;const mg=net>0?(net-c.total)/net*100:0;const tgt=num('target_margin')||50;
+  const floor=Math.ceil(((c.each*S.qty+c.trial)/(1-tgt/100))*(m.reg&&yes('prices_include_gst')?1+m.r/100:1)/S.qty);
+  const taken=S.fragName&&usedNames().has(S.fragName.trim().toLowerCase())&&!allRows().some(r=>r[0]===S.fno&&String(r[19]).trim().toLowerCase()===S.fragName.trim().toLowerCase());
+  return`<div class="grid2"><section class="card"><h2>Their fragrance name</h2><p class="hint">Unique to this customer. It goes on the label and the bill.</p>
+  <label>Fragrance name<input id="b-name" value="${esc(S.fragName)}" autocomplete="off"></label>${taken?'<p class="warn">This name is already used for another perfume. Pick another.</p>':''}
+  <div class="chips" style="margin:10px 0 20px">${nameIdeas().map(n=>`<button class="chip" data-act="pickname" data-v="${esc(n)}">${esc(n)}</button>`).join('')}<button class="chip" data-act="morenames">More ideas</button></div>
+  <h2>How many ml for the customer?</h2>
+  ${seg('bottle',[10,30,50,100],S.bottle)}
+  <div class="row"><label>Other size (ml)<input id="b-ml" type="number" min="5" step="5" value="${S.bottle}"></label><label>Bottles<input id="b-qty" type="number" min="1" step="1" value="${S.qty}"></label><label>Price per bottle (Rs)<input id="b-price" type="number" min="0" step="1" value="${p}"></label><label>Discount (Rs)<input id="b-disc" type="number" min="0" step="1" value="${S.disc||0}"></label></div>
+  <h3>Build sheet · ${S.bottle} ml${S.qty>1?' × '+S.qty:''}</h3>${mixTable(S.bottle,false)}
+  ${S.qty>1?`<p class="hint">Make ${S.qty} bottles: multiply each ml by ${S.qty}.</p>`:''}
+  <p class="status">${esc(fStatus())}</p>
+  <div class="card soft" style="margin-top:12px"><table><tbody><tr><td>Amount</td><td class="n">${inr(m.gross,2)}</td></tr>${m.reg?`<tr><td>Includes GST ${m.r}%</td><td class="n">${inr(m.tax,2)}</td></tr>`:''}<tr class="tot"><td>Customer pays</td><td class="n">${inr(m.total,2)}</td></tr></tbody></table></div>
+  <div class="card soft" style="margin-top:12px"><h3 style="margin-top:0">Your cost and margin</h3><table><tbody>
+  <tr><td>Accords (KFF)</td><td class="n">${inr(c.acc*S.qty,2)}</td></tr><tr><td>Fixative + alcohol</td><td class="n">${inr((c.fix+c.alc)*S.qty,2)}</td></tr><tr><td>Bottle + bag</td><td class="n">${inr((c.bt+c.bag)*S.qty,2)}</td></tr><tr><td>Trial batch</td><td class="n">${inr(c.trial,2)}</td></tr>
+  <tr class="tot"><td>Total cost</td><td class="n">${inr(c.total,2)}</td></tr><tr class="tot"><td>Margin${m.reg?' (before GST)':''}</td><td class="n" style="color:${mg>=tgt?'var(--ok)':'var(--warn)'}">${mg.toFixed(1)}%</td></tr></tbody></table>
+  <p class="hint" style="margin:8px 0 0">Lowest price for a ${tgt}% margin: ${inr(floor)} per bottle.</p></div>
+  <div class="btns"><button class="btn" data-act="step" data-s="3">← Back to trial</button><button class="btn pri" data-act="makebill">Customer is buying → Make bill</button></div></section>
+  <aside class="card sticky"><div class="fig"><svg id="flask" role="img" aria-label="Flask showing the formula in ml"></svg></div></aside></div>`}
+function billHTML(b,forFile){const m=b.m;
+  const head=forFile?`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Bill ${esc(b.no)}</title><style>body{font-family:Arial,sans-serif;color:#1d1626;max-width:640px;margin:24px auto;padding:0 16px}h2{color:#3d1d5c;margin:0}table{width:100%;border-collapse:collapse}td,th{padding:7px 4px;border-bottom:1px solid #e4dbe9;text-align:left}.n{text-align:right}.muted{color:#62586c;font-size:13px}.fbox{border:1.5px dashed #3d1d5c;border-radius:10px;padding:10px 12px;margin:14px 0}</style></head><body>`:'<div class="paper">';
+  return head+`<h2>${esc(SET.shop_name)}</h2><div class="muted">${esc(SET.shop_address)}${SET.shop_phone?' · '+esc(SET.shop_phone):''}${m.reg&&SET.gstin?'<br>GSTIN: '+esc(SET.gstin):''}</div>
+  <p><b>${m.reg?'Tax invoice':'Bill'}</b> ${esc(b.no)} · ${esc(b.date)}<br>Customer: ${esc(b.cust)}${b.phone?' · '+esc(b.phone):''}</p>
+  <table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Amount</th></tr></thead><tbody>
+  <tr><td>${esc(b.frag)}<br><span class="muted">Custom Eau de Parfum, ${esc(b.bottle)} ml</span>${m.reg?'<br><span class="muted">HSN '+esc(SET.hsn)+'</span>':''}</td><td class="n">${esc(b.qty)}</td><td class="n">${inr(b.price*b.qty,2)}</td></tr>
+  ${b.disc?`<tr><td>Discount</td><td></td><td class="n">−${inr(b.disc,2)}</td></tr>`:''}
+  ${m.reg?`<tr><td>Taxable value</td><td></td><td class="n">${inr(m.taxable,2)}</td></tr><tr><td>CGST ${m.r/2}%</td><td></td><td class="n">${inr(m.tax/2,2)}</td></tr><tr><td>SGST ${m.r/2}%</td><td></td><td class="n">${inr(m.tax/2,2)}</td></tr>`:''}
+  <tr><td><b>Total</b></td><td></td><td class="n"><b>${inr(m.total,2)}</b></td></tr></tbody></table>
+  <div class="fbox"><div class="muted">Your fragrance formula no.</div><div style="font-size:22px;font-weight:700;letter-spacing:.03em">${esc(b.fno)}</div><div class="muted" style="margin-top:6px">Your fragrance: <b>${esc(b.frag)}</b></div><div style="margin-top:4px">Accords in your perfume: ${esc(b.accords.join(' · '))}</div></div>
+  <p class="muted">Show this formula number to reorder exactly the same perfume. Let the bottle rest 7 days for the best smell; keep it away from sunlight.</p>`+(forFile?'</body></html>':'</div>')}
+function billText(b){return`${SET.shop_name}\n${b.m.reg?'Tax invoice':'Bill'} ${b.no} (${b.date})\nCustomer: ${b.cust}\nCustom Eau de Parfum ${b.bottle} ml x ${b.qty}: ${inr(b.m.total,2)}\n\nYour fragrance: ${b.frag}\nYour fragrance formula no: ${b.fno}\nAccords: ${b.accords.join(', ')}${b.docUrl?'\nBill: '+b.docUrl:''}\n\nShow this formula number to reorder the same perfume.`}
+function waLink(b){let d=String(b.phone||'').replace(/\D/g,'');if(d.length===10)d='91'+d;return'https://wa.me/'+(d||'')+'?text='+encodeURIComponent(billText(b))}
+function vBill(){const b=S.bill;if(!b)return'<p>No bill yet.</p>';
+  return`<div class="grid2"><section>${billHTML(b,false)}</section><aside class="card soft sticky"><h2>Give it to the customer</h2>
+  <p class="status">${b.where==='drive'?'Sale saved in your Drive register.':'Sale saved on this device only. Sync it from Settings when Drive is connected.'}</p>
+  <div class="btns" style="flex-direction:column"><button class="btn pri" data-act="billdrive">${b.docUrl?'Bill PDF saved':'Save bill PDF to Drive'}</button><a class="btn" style="text-align:center;text-decoration:none" href="${esc(waLink(b))}" target="_blank" rel="noopener">Send on WhatsApp</a><button class="btn" data-act="billcopy">Copy bill text</button></div>
+  <p id="billout" class="status">${b.docUrl?`Bill PDF: <a href="${esc(b.docUrl)}" target="_blank" rel="noopener">open</a>. The WhatsApp message now includes this link.`:''}</p>
+  <p class="hint">The customer sees the accord names only, never the amounts. The full formula stays in your register under ${esc(b.fno)}.</p>
+  <div class="btns"><button class="btn" data-act="newcust">Next customer</button></div></aside></div>`}
+function vOrders(){const list=(ORD||[]).map(o=>({...o,st:orderStatus(o.id)})).filter(o=>S.showDone||o.st!=='Sold');
+  const card=o=>`<article class="card sug"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h3 style="margin:0">${esc(o.name||'Customer')}</h3><p class="tag">${esc(o.phone)} · ${esc(timeAgo(o.at))} · order ${esc(o.id)}</p></div><span class="pill" style="background:${o.st==='New'?'var(--acc)':o.st==='Sold'?'#1f7a4d':'#3d1d5c'}">${o.st}</span></div>
+  <table><tbody><tr><td class="hint">Top</td><td>${esc(o.top.join(', ')||'-')}</td></tr><tr><td class="hint">Middle</td><td>${esc(o.mid.join(', ')||'-')}</td></tr><tr><td class="hint">Base</td><td>${esc(o.base.join(', ')||'-')}</td></tr>${o.no.length?`<tr><td class="hint">Not</td><td>${esc(o.no.join(', '))}</td></tr>`:''}<tr><td class="hint">Feel</td><td>${esc(o.feel||'-')}</td></tr><tr><td class="hint">Size</td><td>${o.size?esc(o.size)+' ml':'-'}</td></tr></tbody></table>
+  ${o.notes||o.who?`<p class="note">${esc([o.who,o.notes].filter(Boolean).join(' · '))}</p>`:''}<div class="btns"><button class="btn pri" data-act="startorder" data-id="${esc(o.id)}">${o.st==='New'?'Start blend':'Open again'}</button></div></article>`;
+  return`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:12px"><div><h2 style="margin:0">Orders from the QR page</h2><p class="hint" style="margin:4px 0 0">${ORD?`${list.length} shown · updated ${esc(ordAt)} · refreshes every minute`:'Loading orders…'}</p></div>
+  <div class="btns" style="margin:0"><button class="btn" data-act="showqr">${S.showQR?'Hide QR':'Show QR for customers'}</button><button class="btn" data-act="showdone">${S.showDone?'Hide sold':'Show sold too'}</button><button class="btn" data-act="reorders">Refresh</button></div></div>
+  ${S.showQR?`<div class="card" style="text-align:center;margin-bottom:14px"><h2>Scan to make your own perfume</h2><div class="qr" id="qr"></div><p class="hint">${esc(formUrl().replace('https://',''))}</p></div>`:''}
+  ${ordErr?`<div class="msg bad">${esc(ordErr)}</div>`:''}
+  ${ORD&&!list.length?`<div class="card soft"><p style="margin:0">No open orders. Customers scan your QR and fill the form at <a href="${esc(formUrl())}" target="_blank" rel="noopener">${esc(formUrl().replace('https://',''))}</a>.</p></div>`:''}
+  <div class="sugs">${list.map(card).join('')}</div>`}
+function vFind(){const f=S.found;const rows=allRows();const seen=new Set();const recent=[];for(let i=rows.length-1;i>=0&&recent.length<15;i--){const r=rows[i];if(r[0]&&!seen.has(r[0])){seen.add(r[0]);recent.push(r)}}
+  return`<div class="grid2"><section class="card"><h2>Find a formula</h2><p class="hint">Type the formula number or the fragrance name from the customer's bill.</p>
+  <div style="display:flex;gap:10px;align-items:end"><label style="flex:1">Formula no. or name<input id="q" value="${esc(S.findQ)}" placeholder="MMO-261128-K7Q3"></label><button class="btn pri" data-act="find">Find</button></div>
+  ${f?`<div style="margin-top:16px"><div class="fno">${esc(f.frag||f.fno)}</div>${f.frag?`<p style="margin:2px 0 0;font-weight:700">${esc(f.fno)}</p>`:''}<p class="hint">${esc(f.name)} · ${esc(f.cust)}${f.phone?' · '+esc(f.phone):''} · first made ${esc(f.date)} · ${f.sales} sale${f.sales===1?'':'s'}</p>
+  ${seg('findml',[10,30,50,100],S.findMl)}<label>Other size (ml)<input id="f-ml" type="number" min="5" step="5" value="${S.findMl}"></label>
+  <h3>Build sheet · ${S.findMl} ml</h3>${mixTable(S.findMl,false,f.d.f,f.d.c,f.d.x)}
+  <div class="btns"><button class="btn pri" data-act="sellagain">Sell again → bill</button><button class="btn" data-act="edittrial">Open as trial to adjust</button></div></div>`:''}</section>
+  <aside class="card soft"><h2>Recent formulas</h2><div class="list">${recent.length?recent.map(r=>`<button data-act="open" data-f="${esc(r[0])}"><span>${esc(r[19]||r[0])}<br><small>${esc(r[19]?r[0]+' · ':'')}${esc(r[3]||'No name')} · ${esc(r[2])}</small></span><small>${esc(String(r[1]).slice(0,10))}</small></button>`).join(''):'<p class="hint">Nothing saved yet.</p>'}</div>
+  <div class="btns"><button class="btn" data-act="reload">Refresh from Drive</button></div></aside></div>`}
+function vSettings(){const pend=ls.get('pending',[]);
+  return`<section class="card" style="margin-bottom:18px"><h2>App connection</h2><p class="hint">Paste the web app URL of your Google script and type the shop key. This is saved on this phone only.</p>
+  <div class="row"><label>Google script URL<input id="api-url" value="${esc(API.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label><label>Shop key<input id="api-key" value="${esc(API.key)}" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"></label></div>
+  <div class="btns" style="margin-top:0"><button class="btn pri" data-act="connect">Connect</button></div><p class="status">${driveState==='ok'?'Connected.':'Not connected yet.'}</p></section>
+  <div class="grid2"><section class="card"><h2>Settings</h2><p class="hint">Saved in the Settings tab of your Drive register, so every phone uses the same prices and bill details.</p>
+  <div class="row">${KEYS.map(k=>`<label>${LABEL[k]}<input id="s-${k}" value="${esc(SET[k])}"></label>`).join('')}</div>
+  <div class="btns"><button class="btn pri" data-act="saveset">Save settings</button></div></section>
+  <aside class="card soft"><h2>Customer order form</h2><p><a href="${esc(formUrl())}" target="_blank" rel="noopener">${esc(formUrl().replace('https://',''))}</a></p><div class="qr" id="qr"></div><h2>Your Drive</h2><p><a href="${REGISTER_URL}" target="_blank" rel="noopener">Open Perfume Formula Register</a></p><p><a href="${BILLS_URL}" target="_blank" rel="noopener">Open Perfume Bills folder</a></p>
+  <p class="hint">Each trial and each sale is one row: formula number, customer, accords with %, size, bill number and total.</p>
+  ${pend.length?`<p class="warn">${pend.length} row${pend.length>1?'s':''} saved on this device only.</p><button class="btn" data-act="sync">Sync to Drive</button>`:'<p class="hint">Nothing waiting to sync.</p>'}</aside></div>`}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  let h='';if(S.view==='blend'){h=(S.orderId?`<p class="hint" style="margin:0 0 8px">Order ${esc(S.orderId)} · ${esc(S.cust.name)}</p>`:'')+stepper()+[vPick,vSug,vTrial,vBuild,vBill][S.step-1]()}else if(S.view==='orders')h=vOrders();else if(S.view==='find')h=vFind();else h=vSettings();
+  $('#app').innerHTML=h;drawFlask();const q=$('#qr');if(q&&window.QRCode){try{new QRCode(q,{text:formUrl(),width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}}
+async function refreshOrders(){if(busy)return;busy=true;try{await ensureReg();await loadOrders()}finally{busy=false}if(S.view==='orders')render()}
+setInterval(()=>{if(S.view==='orders'&&document.visibilityState!=='hidden'&&!busy)refreshOrders()},60000);
+
+/* ---------- flask picture ---------- */
+let ro=null;
+function drawFlask(){const s=$('#flask');if(ro){ro.disconnect();ro=null}if(!s)return;const bottle=S.view==='blend'&&S.step===4?S.bottle:S.trial;
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const narrow=W<380;
+    const bw=Math.min(W*(narrow?0.38:0.42),190),x0=narrow?10:20,top=H*0.2,bh=H*0.72,r=22;const fillTop=top+bh*0.08,fillH=bh-bh*0.08;
+    const lay=[...S.f].reverse();let y=top+bh;const parts=[],labs=[];
+    lay.forEach(x=>{const h=fillH*x.p/100;y-=h;parts.push(`<rect x="${x0}" y="${y}" width="${bw}" height="${h+0.5}" fill="${A[x.n].c}"/>`);labs.push({x,mid:y+h/2})});
+    labs.reverse();const gap=narrow?30:34;let last=-1e9;labs.forEach(l=>{l.y=Math.max(l.mid,last+gap);last=l.y});const over=last-(H-10);if(over>0)labs.forEach(l=>l.y-=over);
+    const lx=x0+bw+(narrow?14:24);
+    const labels=labs.map(l=>`<line x1="${x0+bw-4}" y1="${l.mid}" x2="${lx-4}" y2="${l.y}" stroke="var(--mut)" stroke-width="1"/><text x="${lx}" y="${l.y-2}" font-size="${narrow?13:15}" font-weight="700">${l.x.n} ${l.x.p}%</text><text x="${lx}" y="${l.y+14}" font-size="${narrow?12:13}" fill="var(--mut)">${ml(mlFor(bottle,S.conc,l.x.p))} ml</text>`).join('');
+    const nx=x0+bw*0.34,nw=bw*0.32;
+    s.innerHTML=`<defs><clipPath id="body"><rect x="${x0}" y="${top}" width="${bw}" height="${bh}" rx="${r}"/></clipPath><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <ellipse cx="${x0+bw/2}" cy="${top+bh+8}" rx="${bw*0.55}" ry="7" fill="var(--line)"/>
+    <rect x="${nx-6}" y="${top-H*0.14}" width="${nw+12}" height="${H*0.07}" rx="5" fill="var(--plum2)"/>
+    <rect x="${nx}" y="${top-H*0.075}" width="${nw}" height="${H*0.08}" fill="var(--soft)" stroke="var(--line)"/>
+    <g clip-path="url(#body)"><rect x="${x0}" y="${top}" width="${bw}" height="${bh}" fill="var(--soft)"/>${parts.join('')}<rect x="${x0}" y="${top}" width="${bw}" height="${bh}" fill="url(#gl)"/></g>
+    <rect x="${x0}" y="${top}" width="${bw}" height="${bh}" rx="${r}" fill="none" stroke="var(--line)" stroke-width="2"/>
+    <text x="${x0}" y="${Math.max(16,top-H*0.16)}" font-size="13" fill="var(--mut)">${ml(bottle*S.conc/100)} ml accords in ${bottle} ml</text>${labels}`};
+  ro=new ResizeObserver(draw);ro.observe(s);draw()}
+
+/* ---------- actions ---------- */
+function gen(){const r=generate(S.prefs,{max:S.maxAcc,count:S.count,oudh:yes('oudh_in_stock'),roles:S.roles,profile:S.profile});if(r.error){const e=$('#gen-err');if(e)e.textContent=r.error;return}S.sug=r.list;S.step=2;S.maxStep=Math.max(S.maxStep,2);say('');render()}
+function useFormula(f,name,helpers){S.f=f.map(x=>({...x}));S.fname=name;S.helpers=helpers||[];S.price=null;S.step=3;S.maxStep=Math.max(S.maxStep,3);render()}
+async function withBusy(btn,fn){if(busy)return;busy=true;if(btn)btn.disabled=true;try{await fn()}finally{busy=false;if(btn&&btn.isConnected)btn.disabled=false}}
+async function ensureReg(){if(driveState==='ok'){try{await loadReg()}catch(e){say(errText(e)+' Using the copy on this device.','bad')}}}
+async function saveTrial(){if(S.fno&&S.savedSig===sig()){say('Already saved as '+S.fno+'.','good');return}await ensureReg();S.fno=newFno();S.savedSig=sig();const w=await addRow(rowFor('Trial'));if(w==='drive')say('Trial saved to Drive as '+S.fno+'.','good');else if(!$('#msg').textContent)say('Trial saved on this device as '+S.fno+'.','bad');render()}
+async function makeBill(){await ensureReg();if(!S.fragName.trim())S.fragName=nameIdeas()[0];S.fragName=S.fragName.trim();if(!S.fno||S.savedSig!==sig()){S.fno=newFno();S.savedSig=sig()}
+  const m=money();const date=now().slice(0,10);const price=S.price??priceFor(S.bottle);
+  const row=rowFor(S.repeat?'Repeat sale':'Sold',{bottle:S.bottle+(S.qty>1?' x'+S.qty:''),bill:'',date,price:Math.round(price*S.qty-(S.disc||0)),gst:m.reg?m.r:0,total:Math.round(m.total*100)/100});let no='',w='local';
+  if(driveState==='ok'){try{const r=await api('sell',{row,prefix:billPre()});no=r.billNo;row[12]=no;(REG=REG||[]).push(row);w='drive'}catch(e){if(['network','server'].includes(e.code)){try{await loadReg();const hit=REG.find(r=>r[0]===row[0]&&r[1]===row[1]&&r[2]===row[2]);if(hit){no=hit[12];w='drive'}}catch(_){}}if(!no)say(errText(e)+' Saved on this phone; sync it from Settings.','bad')}}
+  if(!no){no=newBillNo();row[12]=no;const p=ls.get('pending',[]);p.push(row);ls.set('pending',p)}
+  S.bill={no,date,cust:S.cust.name||'Customer',phone:S.cust.phone,bottle:S.bottle,qty:S.qty,price,disc:S.disc||0,m,fno:S.fno,fname:S.fname,frag:S.fragName,accords:S.f.map(x=>x.n),where:w};
+  S.step=5;S.maxStep=5;if(w==='drive')say('Bill '+no+' made and saved to Drive.','good');render()}
+async function billDrive(){const b=S.bill;const out=$('#billout');if(b.docUrl)return;try{const r=await api('bill',{title:'Bill '+b.no.replace(/\//g,'-')+' - '+b.cust,html:billHTML(b,true)});if(r&&/^https:\/\//.test(r.url))b.docUrl=r.url;render()}catch(e){if(out)out.textContent=errText(e)}}
+
+async function copyText(t){try{await navigator.clipboard.writeText(t);say('Bill text copied. Paste it in WhatsApp or SMS.','good')}catch(e){say('Copy was blocked here. Use Send on WhatsApp instead.','bad')}}
+function parseData(r){try{const d=JSON.parse(r[18]);const f=d.f.filter(x=>A[x[0]]&&+x[1]>0).map(x=>'THB'.includes(x[2])&&x[2]?{n:x[0],p:+x[1],r:x[2]}:{n:x[0],p:+x[1]});if(f.length)return{f,c:+d.c||20,x:+d.x||0,name:String(d.name||''),fn:String(d.fn||'')}}catch(e){}
+  const f=String(r[7]||'').split('|').map(s=>s.trim().match(/^(\w+)\s+(\d+(?:\.\d+)?)%$/)).filter(m=>m&&A[m[1]]).map(m=>({n:m[1],p:+m[2]}));return f.length?{f,c:+r[8]||20,x:+r[9]||0,name:''}:null}
+async function doFind(q){S.findQ=String(q||'').trim();q=S.findQ.toUpperCase();if(!q)return;if(driveState==='ok'){try{await loadReg()}catch(e){say(errText(e),'bad')}}
+  const hit=allRows().find(r=>String(r[0]).toUpperCase()===q||String(r[19]||'').trim().toUpperCase()===q);const rows=hit?allRows().filter(r=>r[0]===hit[0]):[];if(!rows.length){S.found=null;say('Nothing called '+S.findQ+' in the register.','bad');render();return}
+  const d=parseData(rows[rows.length-1])||parseData(rows[0]);if(!d){say('That row has no readable formula.','bad');return}
+  S.found={fno:rows[0][0],cust:rows[rows.length-1][3],phone:rows[rows.length-1][4],date:String(rows[0][1]).slice(0,10),sales:rows.filter(r=>/sale|sold/i.test(r[2])).length,name:d.name||familyName(d.f),frag:[...rows].reverse().map(r=>r[19]).find(Boolean)||d.fn||'',d};
+  d.f=sortFormula(d.f);say('');render()}
+function loadFound(step){const f=S.found;S.view='blend';S.prefs={};S.roles={};S.orderId='';S.fragName=f.frag||'';S.cust={name:f.cust||'',phone:f.phone||''};S.f=sortFormula(f.d.f.map(x=>({...x})));S.fname=f.name;S.conc=f.d.c;S.fix=f.d.x;S.fno=f.fno;S.savedSig=sig();S.repeat=step===4;S.bottle=S.findMl;S.price=null;S.qty=1;S.disc=0;S.step=step;S.maxStep=step;render()}
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
+  if(a==='view'){S.view=t.dataset.v;say('');render();if(S.view==='orders')refreshOrders()}
+  else if(a==='step'){S.step=+t.dataset.s;render()}
+  else if(a==='acc'){const n=t.dataset.n;const v=S.prefs[n];S.prefs[n]=v===undefined?1:v===1?2:v===2?-1:undefined;if(S.prefs[n]===undefined)delete S.prefs[n];render()}
+  else if(a==='maxacc'){S.maxAcc=+t.dataset.v;render()}
+  else if(a==='count'){S.count=+t.dataset.v;render()}
+  else if(a==='gen')gen();
+  else if(a==='more'){S.count+=3;gen()}
+  else if(a==='pick'){const s=S.sug[+t.dataset.i];S.fno=null;S.savedSig=null;S.repeat=false;useFormula(s.f,s.name,s.helpers)}
+  else if(a==='tw'){S.f=tweak(S.f.map(x=>({...x})),t.dataset.n,+t.dataset.d);render()}
+  else if(a==='rm'){if(S.f.length>1){S.f=removeAccord(S.f,t.dataset.n);render()}}
+  else if(a==='savetrial')withBusy(t,saveTrial);
+  else if(a==='tobuild'){if(!S.fragName)S.fragName=nameIdeas()[0];S.step=4;S.maxStep=Math.max(S.maxStep,4);render()}
+  else if(a==='pickname'){S.fragName=t.dataset.v;render()}
+  else if(a==='morenames'){S.nameSeed++;render()}
+  else if(a==='startorder'){const o=(ORD||[]).find(x=>x.id===t.dataset.id);if(o)loadOrder(o)}
+  else if(a==='reorders')withBusy(t,async()=>{await ensureReg();await loadOrders();render()});
+  else if(a==='showdone'){S.showDone=!S.showDone;render()}
+  else if(a==='showqr'){S.showQR=!S.showQR;render()}
+  else if(a==='bottle'){S.bottle=+t.dataset.v;S.price=null;render()}
+  else if(a==='makebill')withBusy(t,makeBill);
+  else if(a==='billdrive')withBusy(t,billDrive);
+  else if(a==='billcopy')copyText(billText(S.bill));
+  else if(a==='newcust'){const keep={view:'blend'};S=fresh();Object.assign(S,keep);say('');render()}
+  else if(a==='find')withBusy(t,()=>doFind($('#q').value));
+  else if(a==='open')withBusy(t,()=>doFind(t.dataset.f));
+  else if(a==='findml'){S.findMl=+t.dataset.v;render()}
+  else if(a==='sellagain')loadFound(4);
+  else if(a==='edittrial')loadFound(3);
+  else if(a==='reload')withBusy(t,async()=>{try{await loadReg();say('Register refreshed.','good')}catch(e){say(errText(e),'bad')}render()});
+  else if(a==='saveset')withBusy(t,async()=>{KEYS.forEach(k=>{const el=$('#s-'+k);if(el)SET[k]=el.value.trim()});ls.set('settings',SET);
+    if(driveState==='ok'){try{await api('saveSettings',{values:KEYS.map(k=>[k,SET[k]])});say('Settings saved to Drive.','good')}catch(e){say(errText(e)+' Saved on this device.','bad')}}else say('Settings saved on this device.','good');
+    S.conc=num('concentration')||20;S.fix=num('fixative');S.trial=num('trial_ml')||10;S.maxAcc=num('max_accords')||5;render()});
+  else if(a==='sync')withBusy(t,async()=>{const p=ls.get('pending',[]);if(!p.length)return;try{await api('append',{rows:p});ls.set('pending',[]);await loadReg();say(p.length+' row(s) synced to Drive.','good')}catch(e){say(errText(e),'bad')}render()});
+  else if(a==='connect')withBusy(t,async()=>{API={url:$('#api-url').value.trim(),key:$('#api-key').value.trim().toUpperCase()};ls.set('api_url',API.url);ls.set('api_key',API.key);await bootDrive();if(driveState==='ok'){say('Connected. You are ready to take orders.','good');S.view='orders';render();setTimeout(refreshOrders,0)}});
+  else if(a==='retry'&&lastRetry){const f=lastRetry;say('');f()}
+});
+document.addEventListener('change',e=>{const id=e.target.id;const v=e.target.value;
+  if(id==='t-ml'){S.trial=Math.max(1,+v||10);render()}else if(id==='t-conc'){S.conc=Math.min(40,Math.max(1,+v||20));render()}else if(id==='t-fix'){S.fix=Math.min(10,Math.max(0,+v||0));render()}
+  else if(id==='t-add'&&v){S.f=addAccord(S.f,v);render()}
+  else if(id==='b-ml'){S.bottle=Math.max(1,+v||50);S.price=null;render()}else if(id==='b-qty'){S.qty=Math.max(1,Math.round(+v||1));render()}else if(id==='b-price'){S.price=Math.max(0,+v||0);render()}else if(id==='b-disc'){S.disc=Math.max(0,+v||0);render()}
+  else if(id==='f-ml'){S.findMl=Math.max(1,+v||50);render()}});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='c-name')S.cust.name=e.target.value;else if(id==='c-phone')S.cust.phone=e.target.value;else if(id==='t-notes')S.notes=e.target.value;else if(id==='b-name')S.fragName=e.target.value;else if(id==='q')S.findQ=e.target.value});
+document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('a[href^="https://"]');const C=window.Capacitor;if(l&&C&&C.isNativePlatform&&C.isNativePlatform()){e.preventDefault();window.location.href=l.href}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q'){e.preventDefault();withBusy(null,()=>doFind(e.target.value))}});
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>JSON.parse(JSON.stringify(S)))}catch(e){}
+const start=d=>{if(d&&d.view)S={...fresh(),...d};render();bootDrive()};
+try{if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);else start(window.claude&&window.claude.hot&&window.claude.hot.data||{})}catch(e){start({})}
+}
+</script>
+</body>
+</html>

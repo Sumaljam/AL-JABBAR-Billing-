@@ -1,0 +1,8 @@
+{
+  "appId": "in.makemyown.perfumebar",
+  "appName": "Make My Own",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
