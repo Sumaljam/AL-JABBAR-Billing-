@@ -72,6 +72,14 @@ input:focus,select:focus,button:focus-visible,textarea:focus{outline:3px solid c
 .tag{margin:2px 0 8px;color:var(--mut);font-size:14px}
 .note{font-size:13px;color:var(--mut);margin:6px 0 0}.warn{font-size:13px;color:var(--warn);font-weight:600;margin:6px 0 0}
 .sug .btn{margin-top:auto}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:8px 0 4px}
+.preset{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.preset small{font-weight:600;color:var(--mut);font-size:12px}
+details.guide{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+details.guide summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.pn{list-style:none;padding:0;margin:8px 0}.pn li{font-size:13px;margin:6px 0;padding-left:14px;position:relative;color:var(--mut)}.pn li:before{content:'';position:absolute;left:0;top:6px;width:7px;height:7px;border-radius:50%;background:var(--mut)}.pn li.warn{color:var(--warn);font-weight:600}.pn li.warn:before{background:var(--warn)}
+.fixes .chip{min-height:40px;padding:6px 10px;font-size:14px}
+.split{display:flex;gap:6px;font-size:13px;margin:6px 0;font-weight:700}.split span{flex:1;text-align:center;border-radius:8px;padding:6px 4px;background:var(--soft)}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;color:var(--mut);font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line)}
 td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -117,31 +125,39 @@ a{color:var(--plum2);font-weight:700}
 <script>
 /* ---------- Formula engine (KFF accords) ---------- */
 const ACC=[
- {n:'Citrus',k:105,r:'T',c:'#f2c230',min:10,max:35,s:0,f:'Citrus',p:['Fresh','Green','Aqua','Floral','Chypre','Woody','Musk']},
- {n:'Fresh',k:75,r:'T',c:'#79cfc0',min:10,max:25,s:0,f:'Fresh',p:['Citrus','Aqua','Green','Musk','Woody']},
- {n:'Green',k:160,r:'T',c:'#5aa845',min:5,max:20,s:1,f:'Green',p:['Citrus','Floral','Fresh','Chypre','Woody'],a:['Gourmand','Vanilla']},
- {n:'Aqua',k:250,r:'T',c:'#3a8fd6',min:5,max:20,s:1,f:'Aquatic',p:['Citrus','Fresh','Woody','Musk','Amber'],a:['Rosy','Gourmand','Spicy']},
- {n:'Fruity',k:70,r:'T',c:'#f0728f',min:5,max:25,s:0,f:'Fruity',p:['Floral','Rosy','Vanilla','Gourmand','Musk','Citrus'],a:['Leather']},
- {n:'Spicy',k:165,r:'H',c:'#d9542b',min:5,max:15,s:1,f:'Spicy',p:['Amber','Woody','Leather','Rosy','Oudh','Citrus'],a:['Aqua']},
- {n:'Floral',k:80,r:'H',c:'#b48ad8',min:10,max:30,s:0,f:'Floral',p:['Rosy','Fruity','Musk','Citrus','Green','Sandal','Vanilla']},
- {n:'Rosy',k:75,r:'H',c:'#d94a7a',min:10,max:35,s:0,f:'Rose',p:['Oudh','Amber','Musk','Sandal','Spicy','Fruity','Chypre'],a:['Aqua']},
- {n:'Chypre',k:160,r:'H',c:'#7d8a3c',min:15,max:40,s:0,f:'Chypre',p:['Citrus','Rosy','Woody','Leather','Musk'],a:['Gourmand','Aqua']},
- {n:'Musk',k:215,r:'B',c:'#cbbfd4',min:10,max:35,s:0,f:'Musky',p:[]},
- {n:'Woody',k:120,r:'B',c:'#8a5a35',min:10,max:30,s:0,f:'Woody',p:['Citrus','Spicy','Leather','Amber','Aqua','Fresh']},
- {n:'Sandal',k:165,r:'B',c:'#c99a62',min:10,max:35,s:0,f:'Sandalwood',p:['Rosy','Floral','Vanilla','Amber','Musk']},
- {n:'Amber',k:320,r:'B',c:'#d97a1f',min:10,max:35,s:0,f:'Amber',p:['Spicy','Vanilla','Woody','Rosy','Oudh','Leather']},
- {n:'Vanilla',k:150,r:'B',c:'#ead39a',min:5,max:30,s:0,f:'Vanilla',p:['Gourmand','Amber','Fruity','Floral','Sandal','Musk'],a:['Green']},
- {n:'Gourmand',k:110,r:'B',c:'#b57440',min:5,max:25,s:0,f:'Gourmand',p:['Vanilla','Fruity','Amber','Musk'],a:['Green','Aqua','Chypre','Leather']},
- {n:'Leather',k:305,r:'B',c:'#5a3a2a',min:5,max:25,s:1,f:'Leather',p:['Spicy','Woody','Amber','Oudh','Chypre'],a:['Fruity','Gourmand']},
- {n:'Oudh',k:360,r:'B',c:'#4a2340',min:5,max:20,s:1,f:'Oud',p:['Rosy','Amber','Spicy','Sandal','Leather']}
+ {n:'Citrus',k:105,r:'T',c:'#f2c230',min:10,max:35,s:0,f:'Citrus',p:['Fresh','Green','Aqua','Floral','Chypre','Woody','Musk'],d:'Lemon, bergamot and orange zest',t:'The bright opening. It fades within an hour, so back it with Musk or Woody.'},
+ {n:'Fresh',k:75,r:'T',c:'#79cfc0',min:10,max:25,s:0,f:'Fresh',p:['Citrus','Aqua','Green','Musk','Woody'],d:'Like Cool Water: Calone with lavender and mint',sm:1,t:'A cool, blue, aromatic opening. Lightens heavy blends; soapy above 25%.'},
+ {n:'Green',k:160,r:'T',c:'#5aa845',min:5,max:10,s:1,f:'Green',p:['Citrus','Floral','Fresh','Chypre','Woody'],a:['Gourmand','Vanilla'],d:'Pure cut grass',sm:1,t:'An accent only, 5 to 10%. Freshens blends that feel too sweet.'},
+ {n:'Aqua',k:250,r:'T',c:'#3a8fd6',min:5,max:15,s:1,f:'Aquatic',p:['Citrus','Fresh','Woody','Musk','Amber'],a:['Rosy','Gourmand'],d:'Synthetic ambergris with Calone and seaweed',sm:1,t:'Salty marine with a long ambergris trail. Metallic if overdosed.'},
+ {n:'Fruity',k:70,r:'T',c:'#f0728f',min:5,max:25,s:0,f:'Fruity',p:['Floral','Rosy','Vanilla','Gourmand','Musk','Citrus'],a:['Leather'],d:'Usually apple, peach or berry: smell to confirm',t:'A juicy, sweet opening. Clashes with Leather.'},
+ {n:'Spicy',k:165,r:'H',c:'#d9542b',min:3,max:10,s:1,f:'Spicy',p:['Amber','Woody','Leather','Rosy','Oudh','Citrus'],d:'Opens with dalchini (cinnamon)',sm:1,t:'Warmth for oriental and winter blends. Only 3 to 5% in fresh or blue blends.'},
+ {n:'Floral',k:80,r:'H',c:'#b48ad8',min:10,max:30,s:0,f:'Floral',p:['Rosy','Fruity','Musk','Citrus','Green','Sandal','Vanilla'],d:'A flowery bouquet: jasmine, rose, orange blossom',sm:1,t:'The easiest heart: soft and forgiving. Softens bold blends.'},
+ {n:'Rosy',k:75,r:'H',c:'#d94a7a',min:10,max:35,s:0,f:'Rose',p:['Oudh','Amber','Musk','Sandal','Spicy','Fruity','Chypre'],a:['Aqua'],d:'Rose with a jammy, geranium edge',t:'For rose and attar-style blends. With Amber and Oudh it gives rose-oud.'},
+ {n:'Chypre',k:160,r:'H',c:'#7d8a3c',min:15,max:40,s:0,f:'Chypre',p:['Citrus','Rosy','Woody','Leather','Musk'],a:['Gourmand','Aqua'],d:'Bergamot and flowers over mossy patchouli',t:'Already a small perfume: it can carry a blend on its own.'},
+ {n:'Musk',k:215,r:'B',c:'#cbbfd4',min:10,max:35,s:0,f:'Musky',p:[],d:'Clean white musks, a soft skin scent',t:'The glue: at least 10% in every blend so it lasts and feels smooth.'},
+ {n:'Woody',k:120,r:'B',c:'#8a5a35',min:10,max:30,s:0,f:'Woody',p:['Citrus','Spicy','Leather','Amber','Aqua','Fresh'],d:'Cedar, vetiver and velvety Iso E Super',t:'The backbone: gives light blends structure and staying power.'},
+ {n:'Sandal',k:165,r:'B',c:'#c99a62',min:10,max:35,s:0,f:'Sandalwood',p:['Rosy','Floral','Vanilla','Amber','Musk'],d:'Creamy, Mysore-style chandan',t:'Soft and creamy, so give it a clear top note.'},
+ {n:'Amber',k:320,r:'B',c:'#d97a1f',min:10,max:35,s:0,f:'Amber',p:['Spicy','Vanilla','Woody','Rosy','Oudh','Leather'],d:'Labdanum, benzoin and vanilla warmth',t:'The longest-lasting accord. Keep it to 10 to 15% in fresh blends.'},
+ {n:'Vanilla',k:150,r:'B',c:'#ead39a',min:5,max:30,s:0,f:'Vanilla',p:['Gourmand','Amber','Fruity','Floral','Sandal','Musk'],a:['Green'],d:'Vanillin and tonka: sweet and creamy',t:'Vanilla slowly turns perfume yellow-brown. That is normal; tell the customer.'},
+ {n:'Gourmand',k:110,r:'B',c:'#b57440',min:5,max:25,s:0,f:'Gourmand',p:['Vanilla','Fruity','Amber','Musk'],a:['Green','Aqua','Chypre','Leather'],d:'Sweet and dessert-like',sm:1,t:'Caramel sweetness. Keep it away from Green, Aqua, Chypre and Leather.'},
+ {n:'Leather',k:165,r:'B',c:'#5a3a2a',min:5,max:25,s:1,f:'Leather',p:['Spicy','Woody','Amber','Oudh','Chypre'],a:['Fruity','Gourmand'],d:'Suede and birch-tar smoke',t:'Strong. For bold, masculine blends.'},
+ {n:'Oudh',k:360,r:'B',c:'#4a2340',min:5,max:20,s:1,f:'Oud',p:['Rosy','Amber','Spicy','Sandal','Leather'],d:'A recreated oud: smoky woods and nagarmotha',t:'When it is out of stock, use Leather 8% plus Woody 12% instead.'}
 ];
 const A=Object.fromEntries(ACC.map(a=>[a.n,a]));
 const ROLE={T:'Top',H:'Heart',B:'Base'};
 const RO={};function rl(n){return RO[n]||A[n].r}
 const PROFILES={Balanced:[25,30,45],'Fresh-forward':[35,25,40],Rich:[15,30,55]};
 
+/* Pairs that work only in small doses (from the shop's own strip tests) */
+const RULES=[
+ {x:'Aqua',y:'Spicy',score:-1,cap:{Spicy:5},m:'Aqua with Spicy: Spicy kept to 5%. A pinch of dalchini works with sea notes (as in Hawas); more turns odd.'},
+ {x:'Aqua',y:'Fresh',score:1,sum:22,m:'Aqua and Fresh are both Calone: kept to about 20% together, or the blend turns melony and metallic.'}
+];
+function ruleFor(x,y){return RULES.find(r=>(r.x===x&&r.y===y)||(r.x===y&&r.y===x))}
+function rulesIn(list){return RULES.filter(r=>list.includes(r.x)&&list.includes(r.y))}
 function pairScore(x,y){
   if(x==='Musk'||y==='Musk')return 1;
+  const r=ruleFor(x,y);if(r)return r.score;
   const a=A[x],b=A[y];
   if((a.a||[]).includes(y)||(b.a||[]).includes(x))return -5;
   if(a.p.includes(y)||b.p.includes(x))return 2;
@@ -149,10 +165,28 @@ function pairScore(x,y){
 }
 function clashesOf(list){
   const out=[];
-  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++)if(pairScore(list[i],list[j])<0)out.push(list[i]+' + '+list[j]);
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++)if(pairScore(list[i],list[j])<=-5)out.push(list[i]+' + '+list[j]);
   return out;
 }
+/* highest % an accord may have next to the others in f */
+function capFor(n,f){let c=A[n].max;const names=f.map(x=>x.n);const P=k=>(f.find(x=>x.n===k)||{}).p||0;
+  rulesIn([...new Set([...names,n])]).forEach(r=>{if(r.cap&&r.cap[n]!=null)c=Math.min(c,r.cap[n]);if(r.sum&&(r.x===n||r.y===n))c=Math.min(c,r.sum-P(r.x===n?r.y:r.x))});return c}
 
+/* per-accord ceilings for this blend: own max, small-dose pairs, then room shared out to the safe accords first */
+function effMax(names,weights,helpers){
+  weights=weights||{};
+  const mx=Object.fromEntries(names.map(n=>[n,(helpers||[]).includes(n)?Math.min(A[n].max,20):A[n].max]));
+  const held=new Set();
+  rulesIn(names).forEach(r=>{
+    if(r.cap)for(const k in r.cap){mx[k]=Math.min(mx[k],r.cap[k]);held.add(k)}
+    if(r.sum&&mx[r.x]+mx[r.y]>r.sum){const wx=weights[r.x]||1,wy=weights[r.y]||1;const ax=Math.max(A[r.x].min,Math.min(mx[r.x],r.sum*wx/(wx+wy)));mx[r.x]=ax;mx[r.y]=Math.max(A[r.y].min,Math.min(mx[r.y],r.sum-ax));held.add(r.x);held.add(r.y)}
+  });
+  let need=100-names.reduce((t,n)=>t+mx[n],0);
+  if(need>0){const safe=names.filter(n=>!held.has(n)&&!A[n].s),free=names.filter(n=>!held.has(n));
+    const tiers=[safe.map(n=>[n,A[n].max]),safe.map(n=>[n,A[n].max*1.6]),free.map(n=>[n,A[n].max*1.6]),names.map(n=>[n,100])];
+    for(const tier of tiers){if(need<=1e-9)break;const room=tier.map(([n,lim])=>[n,Math.max(0,lim-mx[n])]);const tot=room.reduce((t,x)=>t+x[1],0);if(tot<=0)continue;const give=Math.min(need,tot);room.forEach(([n,r])=>mx[n]+=give*r/tot);need-=give}}
+  return mx;
+}
 /* weights: {name: w}. returns [{n,p}] integer % summing to 100 */
 function allocate(names,weights,profile,helpers){
   const sh={T:profile[0],H:profile[1],B:profile[2]};
@@ -163,10 +197,8 @@ function allocate(names,weights,profile,helpers){
   let tot=0;for(const k in g)if(g[k].length)tot+=sh[k];
   const pct={};
   for(const k in g){const L=g[k];if(!L.length)continue;const s=sh[k]/tot*100;const sw=L.reduce((t,n)=>t+weights[n],0);L.forEach(n=>pct[n]=s*weights[n]/sw);}
-  let mx=Object.fromEntries(names.map(n=>[n,(helpers||[]).includes(n)?Math.min(A[n].max,20):A[n].max]));
-  const smax=names.reduce((t,n)=>t+mx[n],0);
-  if(smax<100)names.forEach(n=>mx[n]=mx[n]*100/smax);
-  const mn=Object.fromEntries(names.map(n=>[n,Math.min(A[n].min,100/names.length)]));
+  const mx=effMax(names,weights,helpers);
+  const mn=Object.fromEntries(names.map(n=>[n,Math.min(A[n].min,100/names.length,mx[n])]));
   const fixed=new Set();
   for(let it=0;it<40;it++){
     let bad=false;
@@ -185,6 +217,7 @@ function roundTo100(list,mx){
   const order=[...out].sort((a,b)=>b.fr-a.fr);
   let i=0,guard=0;
   while(left>0&&guard<500){const x=order[i%order.length];if(!mx||x.p+1<=Math.ceil(mx[x.n])){x.p++;left--;}i++;guard++;}
+  while(left>0){const x=order.find(o=>o.n==='Musk')||order[0];x.p++;left--}
   while(left<0&&guard<1000){const x=order[order.length-1-(i%order.length)];if(x.p>1){x.p--;left++;}i++;guard++;}
   return out.map(x=>x.r?{n:x.n,p:x.p,r:x.r}:{n:x.n,p:x.p});
 }
@@ -213,7 +246,7 @@ function generate(prefs,opts){
     if(!S.includes('Musk')&&!banned.has('Musk')&&room>0){h.push('Musk');room--}
     if(!nonMuskBase&&room>0){const b=pickBest(['Woody','Amber','Sandal','Vanilla'],cur());if(b&&b.s>=2){h.push(b.n);room--}}
     if(!roles.has('T')&&!roles.has('H')&&room>0){const t=pickBest(['Citrus','Fresh','Spicy','Floral','Chypre','Fruity'],cur());if(t&&t.s>=2){h.push(t.n);room--}}
-    const capSum=()=>cur().reduce((t,n)=>t+(h.includes(n)?Math.min(A[n].max,20):A[n].max),0);
+    const capSum=()=>{const L=cur();const m=Object.fromEntries(L.map(n=>[n,h.includes(n)?Math.min(A[n].max,20):A[n].max]));rulesIn(L).forEach(r=>{if(r.cap)for(const k in r.cap)m[k]=Math.min(m[k],r.cap[k]);if(r.sum&&m[r.x]+m[r.y]>r.sum){const e=m[r.x]+m[r.y]-r.sum;m[r.x]-=e/2;m[r.y]-=e/2}});return L.reduce((t,n)=>t+m[n],0)};
     while(capSum()<100&&room>0){const c=pickBest(avail,cur());if(!c||c.s<0)break;h.push(c.n);room--}
     return h;
   };
@@ -264,11 +297,89 @@ function tweak(f,name,delta){
   if(diff){const big=r.filter(x=>x.n!==name).sort((a,b)=>b.p-a.p)[0];big.p+=diff;r.find(x=>x.n===name).p=nv}
   return sortFormula(r);
 }
-function addAccord(f,name){if(f.some(x=>x.n===name))return f;const g=[...f.map(x=>({...x})),{n:name,p:0}];return tweak(g,name,8)}
+function addAccord(f,name,pct){if(f.some(x=>x.n===name))return f;const g=[...f.map(x=>({...x})),{n:name,p:0}];return tweak(g,name,pct||8)}
 function removeAccord(f,name){const g=f.filter(x=>x.n!==name).map(x=>({...x}));if(!g.length)return f;const s=g.reduce((t,x)=>t+x.p,0);return sortFormula(roundTo100(g.map(x=>({n:x.n,r:x.r,p:x.p*100/s}))))}
 function mlFor(bottle,conc,p){return bottle*conc/100*p/100}
 
-if(typeof module!=='undefined')module.exports={ACC,A,rl,generate,tweak,addAccord,removeAccord,allocate,mlFor,clashesOf,familyName};
+/* ---------- Perfumer: ready styles ---------- */
+const PRESETS=[
+ {id:'hawas',n:'Hawas-style blue',who:'Men · fruity, cool, ambergris',f:[['Citrus',20,'T'],['Fresh',15,'T'],['Fruity',18,'H'],['Spicy',4,'H'],['Aqua',6,'H'],['Musk',15,'B'],['Amber',14,'B'],['Woody',8,'B']]},
+ {id:'invictus',n:'Invictus-style marine',who:'Men · citrus, sea, woods',f:[['Citrus',25],['Aqua',15],['Floral',10],['Woody',25],['Amber',10],['Musk',15]]},
+ {id:'fresh',n:'Fresh everyday',who:'Unisex · light, clean',f:[['Citrus',25],['Fresh',10],['Floral',20],['Musk',25],['Woody',20]]},
+ {id:'marine',n:'Blue marine',who:'Men · sea breeze',f:[['Citrus',25],['Aqua',15],['Floral',10],['Woody',30],['Musk',20]]},
+ {id:'rosemusk',n:'Rose musk',who:'Women · soft rose',f:[['Fruity',10],['Rosy',35],['Musk',35],['Sandal',20]]},
+ {id:'roseoud',n:'Royal rose oud',who:'Unisex · attar style',f:[['Spicy',10,'T'],['Rosy',30],['Amber',25],['Oudh',20],['Musk',15]]},
+ {id:'vanilla',n:'Sweet vanilla',who:'Women · warm, sweet',f:[['Fruity',15],['Floral',15],['Vanilla',25],['Gourmand',20],['Musk',25]]},
+ {id:'leather',n:'Dark leather',who:'Men · bold, warm',f:[['Citrus',15],['Spicy',10],['Woody',30],['Leather',20],['Amber',15],['Musk',10]]}
+];
+function presetFormula(id,oudh){const p=PRESETS.find(x=>x.id===id);if(!p)return null;let f=p.f.map(([n,pc,r])=>({n,p:pc,r:r||A[n].r}));
+  const o=f.find(x=>x.n==='Oudh');
+  if(o&&!oudh){f=f.filter(x=>x!==o);const add=(n,v)=>{const e=f.find(x=>x.n===n);if(e)e.p+=v;else f.push({n,p:v,r:'B'})};const l=Math.round(o.p*0.4);add('Leather',l);add('Woody',o.p-l)}
+  return sortFormula(f)}
+
+/* ---------- Perfumer: fix after smelling the trial ---------- */
+const FIXES=[
+ {id:'sweet_up',m:'up',t:'Not sweet enough',up:['Amber','Vanilla','Fruity','Gourmand'],down:['Citrus','Green']},
+ {id:'sweet_dn',m:'down',t:'Too sweet',down:['Gourmand','Vanilla','Fruity','Amber'],up:['Citrus','Fresh','Woody']},
+ {id:'sharp',m:'down',t:'Too sharp or lemony',down:['Citrus','Green'],up:['Musk','Amber']},
+ {id:'watery',m:'down',t:'Too watery or metallic',down:['Aqua','Fresh'],up:['Fruity','Musk','Amber']},
+ {id:'cool',m:'up',t:'Not cool or blue enough',up:['Fresh','Aqua','Citrus'],down:['Amber','Vanilla','Gourmand','Woody']},
+ {id:'fruit',m:'up',t:'Needs more fruit',up:['Fruity'],down:['Woody','Amber']},
+ {id:'flat',m:'up',t:'Flat, needs a lift',up:['Citrus','Fresh'],down:['Woody','Amber','Sandal']},
+ {id:'dark',m:'down',t:'Too woody or dark',down:['Woody','Leather','Oudh','Amber'],up:['Citrus','Fruity','Fresh']},
+ {id:'spicy',m:'down',t:'Too spicy',down:['Spicy'],up:['Musk','Amber']},
+ {id:'grassy',m:'down',t:'Too grassy',down:['Green'],up:['Floral','Citrus']},
+ {id:'soapy',m:'down',t:'Too soapy',down:['Fresh','Musk'],up:['Woody','Amber']},
+ {id:'floral',m:'down',t:'Too floral',down:['Floral','Rosy'],up:['Woody','Citrus']},
+ {id:'heavy',m:'down',t:'Too heavy or strong',down:['Amber','Leather','Oudh','Woody','Spicy'],up:['Citrus','Fresh','Musk']},
+ {id:'fades',m:'up',t:'Fades too fast',down:['Citrus','Fresh','Fruity'],up:['Musk','Amber','Woody']}
+];
+/* opt {banned:Set, oudh:bool}. returns {f, changes:[text], none?} */
+function applyFix(f,id,opt){opt=opt||{};const fx=FIXES.find(x=>x.id===id);if(!fx)return{f,changes:[],none:true};
+  const d=3,g=f.map(x=>({...x})),has=n=>g.find(x=>x.n===n);let dn=null,up=null;
+  for(const n of fx.down||[]){const x=has(n);if(!x)continue;const floor=n==='Musk'?10:A[n].s?2:3;if(x.p>floor){dn=x;dn.cut=Math.min(d,x.p-floor);break}}
+  for(const n of fx.up||[]){const x=has(n);if(x){if(x.p+d<=capFor(n,g.filter(y=>y!==x))){up=x;break}continue}
+    if(opt.banned&&opt.banned.has(n))continue;if(n==='Oudh'&&!opt.oudh)continue;if(g.some(y=>pairScore(n,y.n)<=-5))continue;if(capFor(n,g)<3)continue;up={n,isNew:true};break}
+  if((fx.m==='down'&&!dn)||(fx.m==='up'&&!up))return{f,changes:[],none:true,why:fx.m==='down'?'There is no '+fx.down.join(', ').replace(/, ([^,]*)$/,' or $1')+' to reduce in this blend.':'Those accords are already at their limit here.'};
+  let res=g;
+  if(dn&&up&&!up.isNew){dn.p-=dn.cut;up.p+=dn.cut;res=sortFormula(g.map(({cut,...x})=>x))}
+  else{
+    if(dn)res=tweak(res,dn.n,-dn.cut).map(({cut,...x})=>x);
+    if(up){if(up.isNew){const pc=Math.min(['Spicy','Green','Aqua'].includes(up.n)?3:5,capFor(up.n,res));res=addAccord(res,up.n,pc)}else res=tweak(res.map(x=>({...x})),up.n,d)}
+  }
+  const before=Object.fromEntries(f.map(x=>[x.n,x.p])),after=Object.fromEntries(res.map(x=>[x.n,x.p]));
+  const changes=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(n=>(before[n]||0)!==(after[n]||0)).map(n=>!before[n]?n+' added at '+after[n]+'%':!after[n]?n+' taken out':n+' '+before[n]+' → '+after[n]+'%');
+  return{f:res,changes};
+}
+
+/* ---------- Perfumer: top up a batch already mixed (you can only add) ---------- */
+function topUp(old,neu,mlv,conc,fix){
+  const oilOld=mlv*conc/100;const o=Object.fromEntries(old.map(x=>[x.n,oilOld*x.p/100]));const q=Object.fromEntries(neu.map(x=>[x.n,x.p/100]));
+  for(const n in o)if(o[n]>0&&!q[n])return{remake:true,why:n+' was taken out, and an accord cannot be taken out of a mixed batch.'};
+  let T=oilOld;for(const n in o)if(o[n]>0)T=Math.max(T,o[n]/q[n]);
+  const rows=neu.map(x=>({n:x.n,add:Math.max(0,q[x.n]*T-(o[x.n]||0))})).filter(r=>r.add>=0.005);
+  const V=T*100/conc;
+  return{rows,oil:T-oilOld,fix:(V-mlv)*fix/100,alc:(V-mlv)*(100-conc-fix)/100,newMl:V,factor:V/mlv,remake:V/mlv>2};
+}
+
+/* ---------- Perfumer: checks on a formula ---------- */
+function perfumerNotes(f,conc){
+  const out=[];const P=n=>(f.find(x=>x.n===n)||{}).p||0;const role=x=>x.r||A[x.n].r;const names=f.map(x=>x.n);
+  const sh={T:0,H:0,B:0};f.forEach(x=>sh[role(x)]+=x.p);
+  if(P('Musk')<10)out.push(['warn','Musk is '+P('Musk')+'%: take it to at least 10% so the blend holds together and lasts.']);
+  if(sh.B<30)out.push(['warn','Base is only '+sh.B+'%, so it will fade fast. Aim for 40 to 50%.']);
+  if(sh.T>45)out.push(['info','Top notes are '+sh.T+'%: a big opening that settles quickly.']);
+  f.forEach(x=>{if(x.p>A[x.n].max)out.push(['warn',x.n+' is '+x.p+'%, above its '+A[x.n].max+'% limit. '+A[x.n].t])});
+  rulesIn(names).forEach(r=>{let bad=false;if(r.cap)for(const k in r.cap)if(P(k)>r.cap[k])bad=true;if(r.sum&&P(r.x)+P(r.y)>r.sum)bad=true;out.push([bad?'warn':'info',r.m])});
+  clashesOf(names).forEach(c=>out.push(['warn',c+' can clash.']));
+  if(f.length>8)out.push(['info',f.length+' accords: more than 8 can smell muddy.']);
+  if(names.includes('Vanilla'))out.push(['info',A.Vanilla.t]);
+  if(conc>=40&&names.some(n=>['Vanilla','Gourmand','Amber','Sandal','Oudh'].includes(n)))out.push(['info','At 40% oil, check the blend stays clear in alcohol (no cloudiness) before selling.']);
+  const last=sh.B+(P('Amber')+P('Oudh')+P('Leather'))*0.5+P('Aqua')*0.4;
+  return{notes:out,sh,wear:last>=55?'Long-lasting':last>=40?'Medium wear':'Light, fades sooner'};
+}
+
+if(typeof module!=='undefined')module.exports={effMax,ACC,A,rl,generate,tweak,addAccord,removeAccord,allocate,mlFor,clashesOf,familyName,RULES,capFor,PRESETS,presetFormula,FIXES,applyFix,topUp,perfumerNotes,pairScore};
 
 </script>
 <script>
@@ -284,7 +395,7 @@ const ls={get(k,d){try{const v=localStorage.getItem('mmo_'+k);return v?JSON.pars
 let SET={...DEF,...ls.get('settings',{})};
 const num=(k)=>parseFloat(SET[k])||0;
 const yes=(k)=>String(SET[k]).trim().toLowerCase().startsWith('y');
-const fresh=()=>({view:'orders',step:1,maxStep:1,prefs:{},roles:{},profile:null,orderId:'',fragName:'',nameSeed:0,showDone:false,cust:{name:'',phone:''},maxAcc:num('max_accords')||5,count:6,sug:[],f:[],helpers:[],fname:'',fno:null,savedSig:null,trial:num('trial_ml')||10,conc:num('concentration')||20,fix:num('fixative'),notes:'',bottle:50,qty:1,price:null,disc:0,bill:null,repeat:false,found:null,findQ:'',findMl:50});
+const fresh=()=>({view:'orders',step:1,maxStep:1,prefs:{},roles:{},profile:null,orderId:'',fragName:'',nameSeed:0,showDone:false,cust:{name:'',phone:''},maxAcc:num('max_accords')||5,count:6,sug:[],f:[],helpers:[],fname:'',fno:null,savedSig:null,trial:num('trial_ml')||10,conc:num('concentration')||20,fix:num('fixative'),notes:'',bottle:50,qty:1,price:null,disc:0,bill:null,repeat:false,found:null,findQ:'',findMl:50,hist:[],fixMsg:'',mixed:null});
 let S=fresh();
 let driveState='wait',REG=null,busy=false,lastRetry=null,ORD=null,ordErr='',ordAt='',poll=null;
 const BAKED=(window.MMO_CONFIG&&window.MMO_CONFIG.url)||'';
@@ -392,21 +503,34 @@ function vPick(){const by=v=>Object.keys(S.prefs).filter(k=>S.prefs[k]===v);
   return`<div class="grid2"><section class="card"><h2>Who is it for?</h2>
   <div class="row"><label>Customer name<input id="c-name" value="${esc(S.cust.name)}" autocomplete="off"></label><label>Phone<input id="c-phone" inputmode="tel" value="${esc(S.cust.phone)}" autocomplete="off"></label></div>
   <h2>Which accords do they like?</h2><p class="hint">Let them smell the strips. Tap once for Like, twice for Love, three times for No.</p>
-  ${['T','H','B'].map(r=>`<h3>${ROLE[r]} notes</h3><div class="chips">${ACC.filter(a=>a.r===r).map(chip).join('')}</div>`).join('')}</section>
+  ${['T','H','B'].map(r=>`<h3>${ROLE[r]} notes</h3><div class="chips">${ACC.filter(a=>a.r===r).map(chip).join('')}</div>`).join('')}
+  <h2 style="margin-top:22px">Or start from a ready style</h2><p class="hint">Opens straight on the trial step, ready to adjust.</p>
+  <div class="presets">${PRESETS.map(p=>`<button class="btn preset" data-act="preset" data-id="${p.id}"><span>${esc(p.n)}</span><small>${esc(p.who)}</small></button>`).join('')}</div>
+  ${accGuide()}</section>
   <aside class="card soft sticky"><h2>Their picks</h2><div class="picks">
   <p><b>Love:</b> ${esc(by(2).join(', ')||'none yet')}</p><p><b>Like:</b> ${esc(by(1).join(', ')||'none yet')}</p><p><b>No:</b> ${esc(by(-1).join(', ')||'none')}</p></div>
   <h3>Accords in one perfume</h3>${seg('maxacc',[3,4,5,6],S.maxAcc)}
   <h3>How many formulas to suggest</h3>${seg('count',[3,6,9,12],S.count)}
   <button class="btn pri" data-act="gen" style="width:100%">Make formulas</button><p class="err" id="gen-err"></p>
-  <p class="hint" style="margin-top:12px">The app adds Musk (and a matching base) for balance when needed, keeps strong accords low and avoids clashing pairs.</p></aside></div>`}
+  <p class="hint" style="margin-top:12px">The app works like a perfumer: it adds Musk and a matching base when needed, keeps strong accords low and avoids clashing pairs. It uses your strip tests: Green up to 10%, Aqua up to 15%, Spicy up to 10% (5% next to Aqua), and Aqua with Fresh about 20% together.</p></aside></div>`}
+function pnList(n){return n.length?`<ul class="pn">${n.map(([l,t])=>`<li class="${l==='warn'?'warn':''}">${esc(t)}</li>`).join('')}</ul>`:''}
+function accGuide(){return`<details class="guide"><summary>What each accord smells like</summary><div class="scroll"><table><thead><tr><th>Accord</th><th>Smells like</th><th class="n">Use</th></tr></thead><tbody>${ACC.map(a=>`<tr><td><span class="dot" style="background:${a.c}"></span>${a.n}<br><small class="hint">${ROLE[a.r]}</small></td><td>${esc(a.d)}${a.sm?' <small class="hint">(your strip test)</small>':''}<br><small class="hint">${esc(a.t)}</small></td><td class="n">${a.min}–${a.max}%</td></tr>`).join('')}</tbody></table></div></details>`}
+function perfumerPanel(){const p=perfumerNotes(S.f,S.conc);return`<div style="margin-top:12px"><h3>Perfumer's notes</h3><div class="split"><span>Top ${p.sh.T}%</span><span>Heart ${p.sh.H}%</span><span>Base ${p.sh.B}%</span></div><p class="tag">${esc(p.wear)} · aim for about 25 / 30 / 45</p>${pnList(p.notes)||'<p class="note">Balanced: no problems found.</p>'}</div>`}
+function topUpBox(){const m=S.mixed;if(!m)return'';const same=m.f.map(x=>x.n+x.p).join()===S.f.map(x=>x.n+x.p).join();
+  if(m.conc!==S.conc||m.fix!==S.fix)return`<div class="card soft" style="margin-top:12px"><p class="warn">The strength or fixative changed after you mixed the trial, so make a new trial.</p><div class="btns"><button class="btn" data-act="remade">I made a new trial</button></div></div>`;
+  if(same)return`<p class="hint">Trial mixed: ${ml(m.ml)} ml. After smelling it, tap what needs fixing.</p>`;
+  const t=topUp(m.f,S.f,m.ml,S.conc,S.fix);
+  if(!t.rows)return`<div class="card soft" style="margin-top:12px"><p class="warn">${esc(t.why)} Make a new ${S.trial} ml trial from the formula above.</p><div class="btns"><button class="btn" data-act="remade">I made a new trial</button></div></div>`;
+  return`<div class="card soft" style="margin-top:12px"><h3 style="margin-top:0">Fix the trial you already mixed (${ml(m.ml)} ml)</h3><p class="hint">You can't take anything out, so add these to reach the new formula:</p><table><tbody>${t.rows.map(r=>`<tr><td><span class="dot" style="background:${A[r.n].c}"></span>${r.n}</td><td class="n">+ ${ml(r.add)} ml</td></tr>`).join('')}${t.fix>=0.005?`<tr><td>Luzi fixative</td><td class="n">+ ${ml(t.fix)} ml</td></tr>`:''}${t.alc>=0.005?`<tr><td>Perfumer's alcohol</td><td class="n">+ ${ml(t.alc)} ml</td></tr>`:''}<tr class="tot"><td>Trial becomes</td><td class="n">${ml(t.newMl)} ml</td></tr></tbody></table>
+  ${t.factor>1.5?`<p class="warn">That makes the trial ${t.factor.toFixed(1)} times bigger. A fresh ${S.trial} ml trial from the new formula may be easier.</p>`:''}<div class="btns"><button class="btn" data-act="toppedup">Done, I added these</button><button class="btn" data-act="remade">I made a new trial instead</button></div></div>`}
 function vSug(){return`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:12px"><h2 style="margin:0">${S.sug.length} formulas for ${esc(S.cust.name||'this customer')}</h2><button class="btn" data-act="more">Show 3 more</button></div>
   <div class="sugs">${S.sug.map((s,i)=>`<article class="card sug"><div class="bar">${s.f.map(x=>`<span style="width:${x.p}%;background:${A[x.n].c}"></span>`).join('')}</div>
-  <h3 style="margin-top:0">${esc(s.name)}</h3><p class="tag">${s.profile} · ${s.f.length} accords</p>
+  <h3 style="margin-top:0">${esc(s.name)}</h3><p class="tag">${s.profile} · ${s.f.length} accords · ${esc(perfumerNotes(s.f,S.conc).wear)}</p>
   <div class="scroll"><table><thead><tr><th>Accord</th><th class="n">%</th><th class="n">${S.trial} ml trial</th><th class="n">${S.bottle} ml bottle</th></tr></thead><tbody>${s.f.map(x=>`<tr><td><span class="dot" style="background:${A[x.n].c}"></span>${x.n}<br><small class="hint">${ROLE[x.r||A[x.n].r]}</small></td><td class="n">${x.p}%</td><td class="n">${ml(mlFor(S.trial,S.conc,x.p))} ml</td><td class="n">${ml(mlFor(S.bottle,S.conc,x.p))} ml</td></tr>`).join('')}
   <tr class="tot"><td>Accords total</td><td class="n">100%</td><td class="n">${ml(S.trial*S.conc/100)} ml</td><td class="n">${ml(S.bottle*S.conc/100)} ml</td></tr>
   <tr><td>Luzi fixative</td><td class="n">${S.fix}%</td><td class="n">${ml(S.trial*S.fix/100)} ml</td><td class="n">${ml(S.bottle*S.fix/100)} ml</td></tr>
   <tr><td>Perfumer's alcohol</td><td></td><td class="n">${ml(S.trial*(100-S.conc-S.fix)/100)} ml</td><td class="n">${ml(S.bottle*(100-S.conc-S.fix)/100)} ml</td></tr></tbody></table></div>
-  ${s.helpers.length?`<p class="note">Added for balance: ${s.helpers.join(', ')}</p>`:''}${s.clash.length?`<p class="warn">Careful: ${s.clash.join(', ')} can clash</p>`:''}
+  ${s.helpers.length?`<p class="note">Added for balance: ${s.helpers.join(', ')}</p>`:''}${pnList(perfumerNotes(s.f,S.conc).notes)}
   <div class="btns"><button class="btn pri" data-act="pick" data-i="${i}">Make trial</button></div></article>`).join('')}</div>`}
 function fStatus(){if(!S.fno)return'Not saved yet. It gets a formula number when you save the trial or make the bill.';if(S.savedSig!==sig())return'Changed since '+S.fno+' was saved: it will get a new formula number.';return'Saved as '+S.fno}
 function mixTable(bottle,editable,F,conc,fix){F=F||S.f;conc=conc??S.conc;fix=fix??S.fix;const c=bottle*conc/100,fx=bottle*fix/100,al=bottle-c-fx;
@@ -421,10 +545,15 @@ function vTrial(){const avail=ACC.filter(a=>!S.f.some(x=>x.n===a.n)&&(a.n!=='Oud
   <div class="row"><label>Trial size (ml)<input id="t-ml" type="number" min="2" step="1" value="${S.trial}"></label><label>Concentration %<input id="t-conc" type="number" min="5" max="40" step="1" value="${S.conc}"></label><label>Fixative %<input id="t-fix" type="number" min="0" max="5" step="0.5" value="${S.fix}"></label></div>
   ${mixTable(S.trial,true)}
   <div class="row" style="margin-top:12px"><label>Add an accord<select id="t-add"><option value="">Choose…</option>${avail.map(a=>`<option>${a.n}</option>`).join('')}</select></label><label>Notes<input id="t-notes" value="${esc(S.notes)}" placeholder="e.g. wants it a little sweeter"></label></div>
-  <p class="hint">Mix accords first, then fixative, then alcohol. Use 1 ml syringes. Smell on a strip after 10 minutes and on skin after 1 hour.</p>
+  <p class="hint">Mix the base accords first, then the heart, then the top; then the fixative, then the alcohol. Use 1 ml syringes. Smell on a strip after 10 minutes, on skin after 1 hour and again after 3 hours. The final smell settles after 48 hours' rest.</p>
+  ${S.mixed?'':'<div class="btns" style="margin-top:0"><button class="btn" data-act="mixed">I have mixed this trial</button></div>'}
+  <h3>After smelling it, what needs fixing?</h3>
+  <div class="chips fixes">${FIXES.map(x=>`<button class="chip" data-act="fix" data-id="${x.id}">${esc(x.t)}</button>`).join('')}</div>
+  ${S.fixMsg?`<p class="status">${esc(S.fixMsg)}</p>`:''}${S.hist.length?'<div class="btns" style="margin-top:6px"><button class="btn" data-act="undofix">Undo last change</button></div>':''}
+  ${topUpBox()}
   <p class="status">${esc(fStatus())}</p>
   <div class="btns"><button class="btn" data-act="savetrial">Save trial to Drive</button><button class="btn pri" data-act="tobuild">Customer likes it →</button></div></section>
-  <aside class="card sticky"><div class="fig"><svg id="flask" role="img" aria-label="Flask showing the formula layers"></svg></div></aside></div>`}
+  <aside class="card sticky"><div class="fig"><svg id="flask" role="img" aria-label="Flask showing the formula layers"></svg></div>${perfumerPanel()}</aside></div>`}
 function vBuild(){const m=money();const p=S.price??priceFor(S.bottle);const c=costs(S.bottle,S.qty);const net=m.taxable;const mg=net>0?(net-c.total)/net*100:0;const tgt=num('target_margin')||50;
   const floor=Math.ceil(((c.each*S.qty+c.trial)/(1-tgt/100))*(m.reg&&yes('prices_include_gst')?1+m.r/100:1)/S.qty);
   const taken=S.fragName&&usedNames().has(S.fragName.trim().toLowerCase())&&!allRows().some(r=>r[0]===S.fno&&String(r[19]).trim().toLowerCase()===S.fragName.trim().toLowerCase());
@@ -508,7 +637,7 @@ function drawFlask(){const s=$('#flask');if(ro){ro.disconnect();ro=null}if(!s)re
     const bw=Math.min(W*(narrow?0.38:0.42),190),x0=narrow?10:20,top=H*0.2,bh=H*0.72,r=22;const fillTop=top+bh*0.08,fillH=bh-bh*0.08;
     const lay=[...S.f].reverse();let y=top+bh;const parts=[],labs=[];
     lay.forEach(x=>{const h=fillH*x.p/100;y-=h;parts.push(`<rect x="${x0}" y="${y}" width="${bw}" height="${h+0.5}" fill="${A[x.n].c}"/>`);labs.push({x,mid:y+h/2})});
-    labs.reverse();const gap=narrow?30:34;let last=-1e9;labs.forEach(l=>{l.y=Math.max(l.mid,last+gap);last=l.y});const over=last-(H-10);if(over>0)labs.forEach(l=>l.y-=over);
+    labs.reverse();const gap=labs.length>6?(narrow?28:31):(narrow?30:34);let last=-1e9;labs.forEach(l=>{l.y=Math.max(l.mid,last+gap);last=l.y});const over=last-(H-20);if(over>0)labs.forEach(l=>l.y-=over);
     const lx=x0+bw+(narrow?14:24);
     const labels=labs.map(l=>`<line x1="${x0+bw-4}" y1="${l.mid}" x2="${lx-4}" y2="${l.y}" stroke="var(--mut)" stroke-width="1"/><text x="${lx}" y="${l.y-2}" font-size="${narrow?13:15}" font-weight="700">${l.x.n} ${l.x.p}%</text><text x="${lx}" y="${l.y+14}" font-size="${narrow?12:13}" fill="var(--mut)">${ml(mlFor(bottle,S.conc,l.x.p))} ml</text>`).join('');
     const nx=x0+bw*0.34,nw=bw*0.32;
@@ -523,7 +652,7 @@ function drawFlask(){const s=$('#flask');if(ro){ro.disconnect();ro=null}if(!s)re
 
 /* ---------- actions ---------- */
 function gen(){const r=generate(S.prefs,{max:S.maxAcc,count:S.count,oudh:yes('oudh_in_stock'),roles:S.roles,profile:S.profile});if(r.error){const e=$('#gen-err');if(e)e.textContent=r.error;return}S.sug=r.list;S.step=2;S.maxStep=Math.max(S.maxStep,2);say('');render()}
-function useFormula(f,name,helpers){S.f=f.map(x=>({...x}));S.fname=name;S.helpers=helpers||[];S.price=null;S.step=3;S.maxStep=Math.max(S.maxStep,3);render()}
+function useFormula(f,name,helpers){S.f=f.map(x=>({...x}));S.hist=[];S.fixMsg='';S.mixed=null;S.fname=name;S.helpers=helpers||[];S.price=null;S.step=3;S.maxStep=Math.max(S.maxStep,3);render()}
 async function withBusy(btn,fn){if(busy)return;busy=true;if(btn)btn.disabled=true;try{await fn()}finally{busy=false;if(btn&&btn.isConnected)btn.disabled=false}}
 async function ensureReg(){if(driveState==='ok'){try{await loadReg()}catch(e){say(errText(e)+' Using the copy on this device.','bad')}}}
 async function saveTrial(){if(S.fno&&S.savedSig===sig()){say('Already saved as '+S.fno+'.','good');return}await ensureReg();S.fno=newFno();S.savedSig=sig();const w=await addRow(rowFor('Trial'));if(w==='drive')say('Trial saved to Drive as '+S.fno+'.','good');else if(!$('#msg').textContent)say('Trial saved on this device as '+S.fno+'.','bad');render()}
@@ -544,7 +673,7 @@ async function doFind(q){S.findQ=String(q||'').trim();q=S.findQ.toUpperCase();if
   const d=parseData(rows[rows.length-1])||parseData(rows[0]);if(!d){say('That row has no readable formula.','bad');return}
   S.found={fno:rows[0][0],cust:rows[rows.length-1][3],phone:rows[rows.length-1][4],date:String(rows[0][1]).slice(0,10),sales:rows.filter(r=>/sale|sold/i.test(r[2])).length,name:d.name||familyName(d.f),frag:[...rows].reverse().map(r=>r[19]).find(Boolean)||d.fn||'',d};
   d.f=sortFormula(d.f);say('');render()}
-function loadFound(step){const f=S.found;S.view='blend';S.prefs={};S.roles={};S.orderId='';S.fragName=f.frag||'';S.cust={name:f.cust||'',phone:f.phone||''};S.f=sortFormula(f.d.f.map(x=>({...x})));S.fname=f.name;S.conc=f.d.c;S.fix=f.d.x;S.fno=f.fno;S.savedSig=sig();S.repeat=step===4;S.bottle=S.findMl;S.price=null;S.qty=1;S.disc=0;S.step=step;S.maxStep=step;render()}
+function loadFound(step){const f=S.found;S.view='blend';S.prefs={};S.roles={};S.orderId='';S.fragName=f.frag||'';S.cust={name:f.cust||'',phone:f.phone||''};S.f=sortFormula(f.d.f.map(x=>({...x})));S.fname=f.name;S.conc=f.d.c;S.fix=f.d.x;S.fno=f.fno;S.savedSig=sig();S.repeat=step===4;S.hist=[];S.fixMsg='';S.mixed=null;S.bottle=S.findMl;S.price=null;S.qty=1;S.disc=0;S.step=step;S.maxStep=step;render()}
 
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
   if(a==='view'){S.view=t.dataset.v;say('');render();if(S.view==='orders')refreshOrders()}
@@ -555,8 +684,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='gen')gen();
   else if(a==='more'){S.count+=3;gen()}
   else if(a==='pick'){const s=S.sug[+t.dataset.i];S.fno=null;S.savedSig=null;S.repeat=false;useFormula(s.f,s.name,s.helpers)}
-  else if(a==='tw'){S.f=tweak(S.f.map(x=>({...x})),t.dataset.n,+t.dataset.d);render()}
-  else if(a==='rm'){if(S.f.length>1){S.f=removeAccord(S.f,t.dataset.n);render()}}
+  else if(a==='tw'){S.hist.push(S.f.map(x=>({...x})));S.f=tweak(S.f.map(x=>({...x})),t.dataset.n,+t.dataset.d);S.fixMsg='';render()}
+  else if(a==='rm'){if(S.f.length>1){S.hist.push(S.f.map(x=>({...x})));S.f=removeAccord(S.f,t.dataset.n);S.fixMsg='';render()}}
+  else if(a==='preset'){const id=t.dataset.id,p=PRESETS.find(x=>x.id===id),f=presetFormula(id,yes('oudh_in_stock'));if(f){S.sug=[{f:f.map(x=>({...x})),profile:'Ready style',name:p.n,helpers:[],clash:[],score:0}];S.fno=null;S.savedSig=null;S.repeat=false;S.maxStep=Math.max(S.maxStep,2);useFormula(f,p.n,[])}}
+  else if(a==='fix'){const id=t.dataset.id,r=applyFix(S.f,id,{banned:new Set(Object.keys(S.prefs).filter(k=>S.prefs[k]<0)),oudh:yes('oudh_in_stock')});
+    if(r.none)S.fixMsg=r.why||'Nothing to change.';else{if(!S.mixed)S.mixed={f:S.f.map(x=>({...x})),ml:S.trial,conc:S.conc,fix:S.fix};S.hist.push(S.f.map(x=>({...x})));S.f=r.f;S.fixMsg=FIXES.find(x=>x.id===id).t+': '+r.changes.join(', ')+'.'}render()}
+  else if(a==='undofix'){if(S.hist.length){S.f=S.hist.pop();S.fixMsg='Last change undone.';render()}}
+  else if(a==='mixed'||a==='remade'){S.mixed={f:S.f.map(x=>({...x})),ml:S.trial,conc:S.conc,fix:S.fix};S.fixMsg=a==='remade'?'New trial noted.':'';render()}
+  else if(a==='toppedup'){const u=topUp(S.mixed.f,S.f,S.mixed.ml,S.conc,S.fix);S.mixed={f:S.f.map(x=>({...x})),ml:u.newMl,conc:S.conc,fix:S.fix};S.fixMsg='Trial topped up to '+ml(u.newMl)+' ml.';render()}
   else if(a==='savetrial')withBusy(t,saveTrial);
   else if(a==='tobuild'){if(!S.fragName)S.fragName=nameIdeas()[0];S.step=4;S.maxStep=Math.max(S.maxStep,4);render()}
   else if(a==='pickname'){S.fragName=t.dataset.v;render()}
@@ -586,7 +721,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
 });
 document.addEventListener('change',e=>{const id=e.target.id;const v=e.target.value;
   if(id==='t-ml'){S.trial=Math.max(1,+v||10);render()}else if(id==='t-conc'){S.conc=Math.min(40,Math.max(1,+v||20));render()}else if(id==='t-fix'){S.fix=Math.min(10,Math.max(0,+v||0));render()}
-  else if(id==='t-add'&&v){S.f=addAccord(S.f,v);render()}
+  else if(id==='t-add'&&v){S.hist.push(S.f.map(x=>({...x})));S.f=addAccord(S.f,v,Math.min(8,capFor(v,S.f)));render()}
   else if(id==='b-ml'){S.bottle=Math.max(1,+v||50);S.price=null;render()}else if(id==='b-qty'){S.qty=Math.max(1,Math.round(+v||1));render()}else if(id==='b-price'){S.price=Math.max(0,+v||0);render()}else if(id==='b-disc'){S.disc=Math.max(0,+v||0);render()}
   else if(id==='f-ml'){S.findMl=Math.max(1,+v||50);render()}});
 document.addEventListener('input',e=>{const id=e.target.id;if(id==='c-name')S.cust.name=e.target.value;else if(id==='c-phone')S.cust.phone=e.target.value;else if(id==='t-notes')S.notes=e.target.value;else if(id==='b-name')S.fragName=e.target.value;else if(id==='q')S.findQ=e.target.value});
