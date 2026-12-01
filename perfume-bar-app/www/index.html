@@ -143,7 +143,14 @@ const ACC=[
  {n:'Leather',k:165,r:'B',c:'#5a3a2a',min:5,max:25,s:1,f:'Leather',p:['Spicy','Woody','Amber','Oudh','Chypre'],a:['Fruity','Gourmand'],d:'Suede and birch-tar smoke',t:'Strong. For bold, masculine blends.'},
  {n:'Oudh',k:360,r:'B',c:'#4a2340',min:5,max:20,s:1,f:'Oud',p:['Rosy','Amber','Spicy','Sandal','Leather'],d:'A recreated oud: smoky woods and nagarmotha',t:'When it is out of stock, use Leather 8% plus Woody 12% instead.'}
 ];
+const TEMP={Citrus:'c',Fresh:'c',Aqua:'c',Green:'c',Musk:'c',Woody:'c',Floral:'n',Fruity:'n',Chypre:'n',Sandal:'n',Rosy:'n',Amber:'w',Vanilla:'w',Gourmand:'w',Spicy:'w',Leather:'w',Oudh:'w'};
+ACC.forEach(a=>a.tp=TEMP[a.n]);
 const A=Object.fromEntries(ACC.map(a=>[a.n,a]));
+const MOODS={cool:'Cool and fresh',warm:'Warm and rich'};
+/* cool: warm accords share at most 10%; warm: watery/green accords share at most 15% */
+const MOODCAP={cool:{g:'w',sum:10},warm:{g:'cw',sum:15}};
+function moodGroup(n,mood){const a=A[n];if(mood==='cool')return a.tp==='w';if(mood==='warm')return['Aqua','Green','Fresh'].includes(n);return false}
+function moodBias(n,mood){const t=A[n].tp;if(mood==='cool')return t==='c'?1:t==='w'?-3:0;if(mood==='warm')return t==='w'?1:['Aqua','Green','Fresh'].includes(n)?-2:0;return 0}
 const ROLE={T:'Top',H:'Heart',B:'Base'};
 const RO={};function rl(n){return RO[n]||A[n].r}
 const PROFILES={Balanced:[25,30,45],'Fresh-forward':[35,25,40],Rich:[15,30,55]};
@@ -173,42 +180,41 @@ function capFor(n,f){let c=A[n].max;const names=f.map(x=>x.n);const P=k=>(f.find
   rulesIn([...new Set([...names,n])]).forEach(r=>{if(r.cap&&r.cap[n]!=null)c=Math.min(c,r.cap[n]);if(r.sum&&(r.x===n||r.y===n))c=Math.min(c,r.sum-P(r.x===n?r.y:r.x))});return c}
 
 /* per-accord ceilings for this blend: own max, small-dose pairs, then room shared out to the safe accords first */
-function effMax(names,weights,helpers){
+function effMax(names,weights,helpers,mood){
   weights=weights||{};
-  const mx=Object.fromEntries(names.map(n=>[n,(helpers||[]).includes(n)?Math.min(A[n].max,20):A[n].max]));
+  const mx=Object.fromEntries(names.map(n=>[n,(helpers||[]).includes(n)?Math.min(A[n].max,n==='Musk'?30:20):A[n].max]));
   const held=new Set();
   rulesIn(names).forEach(r=>{
     if(r.cap)for(const k in r.cap){mx[k]=Math.min(mx[k],r.cap[k]);held.add(k)}
     if(r.sum&&mx[r.x]+mx[r.y]>r.sum){const wx=weights[r.x]||1,wy=weights[r.y]||1;const ax=Math.max(A[r.x].min,Math.min(mx[r.x],r.sum*wx/(wx+wy)));mx[r.x]=ax;mx[r.y]=Math.max(A[r.y].min,Math.min(mx[r.y],r.sum-ax));held.add(r.x);held.add(r.y)}
   });
+  if(MOODCAP[mood]){const G=names.filter(n=>moodGroup(n,mood));const gs=G.reduce((t,n)=>t+mx[n],0),cap=MOODCAP[mood].sum;
+    if(G.length&&gs>cap){const ws=G.reduce((t,n)=>t+(weights[n]||1),0);G.forEach(n=>{mx[n]=Math.min(mx[n],cap*(weights[n]||1)/ws);held.add(n)})}}
   let need=100-names.reduce((t,n)=>t+mx[n],0);
   if(need>0){const safe=names.filter(n=>!held.has(n)&&!A[n].s),free=names.filter(n=>!held.has(n));
     const tiers=[safe.map(n=>[n,A[n].max]),safe.map(n=>[n,A[n].max*1.6]),free.map(n=>[n,A[n].max*1.6]),names.map(n=>[n,100])];
     for(const tier of tiers){if(need<=1e-9)break;const room=tier.map(([n,lim])=>[n,Math.max(0,lim-mx[n])]);const tot=room.reduce((t,x)=>t+x[1],0);if(tot<=0)continue;const give=Math.min(need,tot);room.forEach(([n,r])=>mx[n]+=give*r/tot);need-=give}}
   return mx;
 }
+/* share total among items in proportion to w, each kept within [lo, hi] */
+function waterfill(items,total){const f=l=>items.reduce((t,i)=>t+Math.min(i.hi,Math.max(i.lo,l*i.w)),0);
+  let lo=0,hi=1;while(f(hi)<total&&hi<1e9)hi*=2;for(let k=0;k<80;k++){const m=(lo+hi)/2;if(f(m)<total)lo=m;else hi=m}
+  return Object.fromEntries(items.map(i=>[i.n,Math.min(i.hi,Math.max(i.lo,hi*i.w))]))}
 /* weights: {name: w}. returns [{n,p}] integer % summing to 100 */
-function allocate(names,weights,profile,helpers){
+function allocate(names,weights,profile,helpers,mood){
   const sh={T:profile[0],H:profile[1],B:profile[2]};
   const g={T:[],H:[],B:[]};
   names.forEach(n=>g[rl(n)].push(n));
   if(!g.H.length&&g.T.length&&g.B.length){sh.T+=sh.H*0.6;sh.B+=sh.H*0.4;sh.H=0}
   if(!g.T.length&&g.H.length&&g.B.length){sh.H+=sh.T*0.5;sh.B+=sh.T*0.5;sh.T=0}
   let tot=0;for(const k in g)if(g[k].length)tot+=sh[k];
-  const pct={};
-  for(const k in g){const L=g[k];if(!L.length)continue;const s=sh[k]/tot*100;const sw=L.reduce((t,n)=>t+weights[n],0);L.forEach(n=>pct[n]=s*weights[n]/sw);}
-  const mx=effMax(names,weights,helpers);
+  const mx=effMax(names,weights,helpers,mood);
   const mn=Object.fromEntries(names.map(n=>[n,Math.min(A[n].min,100/names.length,mx[n])]));
-  const fixed=new Set();
-  for(let it=0;it<40;it++){
-    let bad=false;
-    for(const n of names){if(fixed.has(n))continue;if(pct[n]>mx[n]+1e-9){pct[n]=mx[n];fixed.add(n);bad=true}else if(pct[n]<mn[n]-1e-9){pct[n]=mn[n];fixed.add(n);bad=true}}
-    const free=names.filter(n=>!fixed.has(n));
-    const fs=names.filter(n=>fixed.has(n)).reduce((t,n)=>t+pct[n],0);
-    const cs=free.reduce((t,n)=>t+pct[n],0);
-    if(free.length&&cs>0)free.forEach(n=>pct[n]=pct[n]*(100-fs)/cs);
-    if(!bad)break;
-  }
+  // keep each layer (top/heart/base) at its share first, then settle the total at 100
+  const P={};
+  for(const k in g){const L=g[k];if(!L.length)continue;Object.assign(P,waterfill(L.map(n=>({n,w:weights[n]||1,lo:mn[n],hi:mx[n]})),sh[k]/tot*100))}
+  const sum=names.reduce((t,n)=>t+P[n],0);
+  const pct=Math.abs(sum-100)<1e-6?P:sum<100?waterfill(names.map(n=>({n,w:weights[n]||1,lo:P[n],hi:Math.max(P[n],mx[n])})),100):waterfill(names.map(n=>({n,w:weights[n]||1,lo:mn[n],hi:P[n]})),100);
   return roundTo100(names.map(n=>({n,p:pct[n],r:rl(n)})),mx);
 }
 function roundTo100(list,mx){
@@ -237,21 +243,22 @@ function generate(prefs,opts){
   const banned=new Set(Object.keys(prefs).filter(k=>prefs[k]<0));
   const liked=avail.filter(n=>prefs[n]>0).sort((x,y)=>prefs[y]-prefs[x]).slice(0,10);
   if(!liked.length)return{error:'Tap at least one accord the customer likes.'};
-  const maxK=Math.max(2,Math.min(6,opts.max||5));
-  const pickBest=(cands,S)=>{let best=null,bs=-1e9;for(const c of cands){if(banned.has(c)||S.includes(c)||!avail.includes(c)||liked.includes(c))continue;const s=S.reduce((t,n)=>t+pairScore(c,n),0);if(s>bs){bs=s;best=c}}return best?{n:best,s:bs}:null};
+  const maxK=Math.max(2,Math.min(6,opts.max||5));const mood=MOODS[opts.mood]?opts.mood:null;
+  const pickBest=(cands,S)=>{let best=null,bs=-1e9;for(const c of cands){if(banned.has(c)||S.includes(c)||!avail.includes(c)||liked.includes(c))continue;const s=S.reduce((t,n)=>t+pairScore(c,n),0)+moodBias(c,mood);if(s>bs){bs=s;best=c}}return best?{n:best,s:bs}:null};
   const helpersFor=S=>{
     const roles=new Set(S.map(n=>rl(n)));const h=[];let room=maxK-S.length;
     const cur=()=>[...S,...h];
-    const nonMuskBase=S.some(n=>rl(n)==='B'&&n!=='Musk');
+    const nonMuskBase=S.some(n=>rl(n)==='B'&&n!=='Musk'&&!(mood==='cool'&&A[n].tp==='w'));
     if(!S.includes('Musk')&&!banned.has('Musk')&&room>0){h.push('Musk');room--}
-    if(!nonMuskBase&&room>0){const b=pickBest(['Woody','Amber','Sandal','Vanilla'],cur());if(b&&b.s>=2){h.push(b.n);room--}}
+    if(!nonMuskBase&&room>0){const b=pickBest(['Woody','Amber','Sandal','Vanilla'],cur());if(b&&b.s>=(mood?1:2)){h.push(b.n);room--}}
     if(!roles.has('T')&&!roles.has('H')&&room>0){const t=pickBest(['Citrus','Fresh','Spicy','Floral','Chypre','Fruity'],cur());if(t&&t.s>=2){h.push(t.n);room--}}
     const capSum=()=>{const L=cur();const m=Object.fromEntries(L.map(n=>[n,h.includes(n)?Math.min(A[n].max,20):A[n].max]));rulesIn(L).forEach(r=>{if(r.cap)for(const k in r.cap)m[k]=Math.min(m[k],r.cap[k]);if(r.sum&&m[r.x]+m[r.y]>r.sum){const e=m[r.x]+m[r.y]-r.sum;m[r.x]-=e/2;m[r.y]-=e/2}});return L.reduce((t,n)=>t+m[n],0)};
     while(capSum()<100&&room>0){const c=pickBest(avail,cur());if(!c||c.s<0)break;h.push(c.n);room--}
     return h;
   };
   const combos=[];
-  const minK=Math.min(2,liked.length),topK=Math.min(liked.length,maxK);
+  const needMusk=!liked.includes('Musk')&&!banned.has('Musk');
+  const minK=Math.min(2,liked.length),topK=Math.max(1,Math.min(liked.length,maxK-(needMusk?1:0)));
   const rec=(start,S)=>{
     if(S.length>=minK&&S.length<=topK){
       const h=helpersFor(S);const all=[...S,...h];
@@ -261,7 +268,8 @@ function generate(prefs,opts){
       const pref=S.reduce((t,n)=>t+prefs[n],0);
       const strong=all.filter(n=>A[n].s).length;
       const cov=(roles.has('T')?1.5:0)+(roles.has('H')?1.5:0)+(roles.has('B')?2:-3);
-      const score=pref*1.3+avg*1.5+cov-Math.max(0,strong-1)*1.5-h.length*0.3;
+      const fit=mood?all.reduce((t,n)=>t+moodBias(n,mood),0)*0.5:0;
+      const score=pref*1.3+avg*1.5+cov-Math.max(0,strong-1)*1.5-h.length*0.3+fit;
       combos.push({S:[...S],h,all,score,clash:clashesOf(all)});
     }
     if(S.length>=topK)return;
@@ -272,13 +280,13 @@ function generate(prefs,opts){
   const want=Math.max(1,opts.count||6),out=[],seen=new Set();
   const make=(c,prof)=>{
     const w={};c.all.forEach(n=>{w[n]=(c.h.includes(n)?0.6:prefs[n]===2?1.6:1)*(A[n].s?0.6:1)});
-    const f=sortFormula(allocate(c.all,w,PROFILES[prof],c.h));
+    const f=sortFormula(allocate(c.all,w,PROFILES[prof],c.h,mood));
     const sig=f.map(x=>x.n+x.p).join('|');
     if(seen.has(sig))return;seen.add(sig);
     out.push({f,profile:prof,name:familyName(f),helpers:c.h,clash:c.clash,score:c.score});
   };
   const alt=c=>{const t=c.all.filter(n=>rl(n)==='T').length,b=c.all.filter(n=>rl(n)==='B'&&n!=='Musk').length;return t>=b?'Fresh-forward':'Rich'};
-  const first=PROFILES[opts.profile]?opts.profile:'Balanced';
+  const first=PROFILES[opts.profile]?opts.profile:mood==='cool'?'Fresh-forward':mood==='warm'?'Rich':'Balanced';
   combos.forEach((c,i)=>{if(out.length<want)make(c,first);if(i<2&&out.length<want)make(c,first==='Balanced'?alt(c):'Balanced')});
   for(const prof of ['Balanced','Fresh-forward','Rich'])for(const c of combos){if(out.length>=want)break;make(c,prof)}
   return{list:out.slice(0,want),combos:combos.length};
@@ -303,14 +311,17 @@ function mlFor(bottle,conc,p){return bottle*conc/100*p/100}
 
 /* ---------- Perfumer: ready styles ---------- */
 const PRESETS=[
- {id:'hawas',n:'Hawas-style blue',who:'Men · fruity, cool, ambergris',f:[['Citrus',20,'T'],['Fresh',15,'T'],['Fruity',18,'H'],['Spicy',4,'H'],['Aqua',6,'H'],['Musk',15,'B'],['Amber',14,'B'],['Woody',8,'B']]},
- {id:'invictus',n:'Invictus-style marine',who:'Men · citrus, sea, woods',f:[['Citrus',25],['Aqua',15],['Floral',10],['Woody',25],['Amber',10],['Musk',15]]},
- {id:'fresh',n:'Fresh everyday',who:'Unisex · light, clean',f:[['Citrus',25],['Fresh',10],['Floral',20],['Musk',25],['Woody',20]]},
- {id:'marine',n:'Blue marine',who:'Men · sea breeze',f:[['Citrus',25],['Aqua',15],['Floral',10],['Woody',30],['Musk',20]]},
+ {id:'hawascool',n:'Hawas-style, cooler',who:'Men · crisp, blue, ambergris',mood:'cool',f:[['Citrus',22,'T'],['Fresh',15,'T'],['Fruity',16,'H'],['Aqua',6,'H'],['Musk',20,'B'],['Woody',13,'B'],['Amber',8,'B']]},
+ {id:'saltchandan',n:'Salt & Chandan',who:'Unisex · sea salt, creamy sandalwood',mood:'cool',f:[['Citrus',15,'T'],['Fresh',12,'T'],['Aqua',8,'H'],['Floral',10,'H'],['Sandal',22,'B'],['Musk',25,'B'],['Woody',8,'B']]},
+ {id:'firstrain',n:'First Rain',who:'Unisex · monsoon leaves, wet woods',mood:'cool',f:[['Citrus',20,'T'],['Fresh',12,'T'],['Green',6,'T'],['Floral',12,'H'],['Woody',22,'B'],['Musk',22,'B'],['Amber',6,'B']]},
+ {id:'hawas',n:'Hawas-style, sweeter',who:'Men · fruity, blue, ambergris',f:[['Citrus',20,'T'],['Fresh',15,'T'],['Fruity',18,'H'],['Spicy',4,'H'],['Aqua',6,'H'],['Musk',15,'B'],['Amber',14,'B'],['Woody',8,'B']]},
+ {id:'invictus',n:'Invictus-style marine',who:'Men · citrus, sea, woods',mood:'cool',f:[['Citrus',25],['Aqua',15],['Floral',10],['Woody',25],['Amber',10],['Musk',15]]},
+ {id:'fresh',n:'Fresh everyday',who:'Unisex · light, clean',mood:'cool',f:[['Citrus',25],['Fresh',10],['Floral',20],['Musk',25],['Woody',20]]},
+ {id:'marine',n:'Blue marine',who:'Men · sea breeze',mood:'cool',f:[['Citrus',25],['Aqua',15],['Floral',10],['Woody',30],['Musk',20]]},
  {id:'rosemusk',n:'Rose musk',who:'Women · soft rose',f:[['Fruity',10],['Rosy',35],['Musk',35],['Sandal',20]]},
- {id:'roseoud',n:'Royal rose oud',who:'Unisex · attar style',f:[['Spicy',10,'T'],['Rosy',30],['Amber',25],['Oudh',20],['Musk',15]]},
- {id:'vanilla',n:'Sweet vanilla',who:'Women · warm, sweet',f:[['Fruity',15],['Floral',15],['Vanilla',25],['Gourmand',20],['Musk',25]]},
- {id:'leather',n:'Dark leather',who:'Men · bold, warm',f:[['Citrus',15],['Spicy',10],['Woody',30],['Leather',20],['Amber',15],['Musk',10]]}
+ {id:'roseoud',n:'Royal rose oud-style',who:'Unisex · attar style, no Oudh needed',mood:'warm',f:[['Spicy',10,'T'],['Rosy',30],['Amber',25],['Woody',12],['Leather',8],['Musk',15]]},
+ {id:'vanilla',n:'Sweet vanilla',who:'Women · warm, sweet',mood:'warm',f:[['Fruity',15],['Floral',15],['Vanilla',25],['Gourmand',20],['Musk',25]]},
+ {id:'leather',n:'Dark leather',who:'Men · bold, warm',mood:'warm',f:[['Citrus',15],['Spicy',10],['Woody',30],['Leather',20],['Amber',15],['Musk',10]]}
 ];
 function presetFormula(id,oudh){const p=PRESETS.find(x=>x.id===id);if(!p)return null;let f=p.f.map(([n,pc,r])=>({n,p:pc,r:r||A[n].r}));
   const o=f.find(x=>x.n==='Oudh');
@@ -375,11 +386,15 @@ function perfumerNotes(f,conc){
   if(f.length>8)out.push(['info',f.length+' accords: more than 8 can smell muddy.']);
   if(names.includes('Vanilla'))out.push(['info',A.Vanilla.t]);
   if(conc>=40&&names.some(n=>['Vanilla','Gourmand','Amber','Sandal','Oudh'].includes(n)))out.push(['info','At 40% oil, check the blend stays clear in alcohol (no cloudiness) before selling.']);
+  const warm=f.filter(x=>A[x.n].tp==='w').reduce((t,x)=>t+x.p,0),cool=f.filter(x=>A[x.n].tp==='c').reduce((t,x)=>t+x.p,0);
+  const temp=warm<=12&&cool>=55?'Cool and fresh':warm>=30?'Warm and rich':'Balanced';
+  if(temp==='Cool and fresh'&&conc>=30)out.push(['info','Cool styles feel best at 15 to 20% oil. At '+conc+'% they turn heavier and lose their airy lift.']);
+  if(temp!=='Warm and rich'&&warm>12&&cool>=50)out.push(['info','Warm accords are '+warm+'%. For a properly cool smell keep Amber, Vanilla, Gourmand, Spicy and Leather under 10% together.']);
   const last=sh.B+(P('Amber')+P('Oudh')+P('Leather'))*0.5+P('Aqua')*0.4;
-  return{notes:out,sh,wear:last>=55?'Long-lasting':last>=40?'Medium wear':'Light, fades sooner'};
+  return{notes:out,sh,temp,warm,cool,wear:last>=55?'Long-lasting':last>=40?'Medium wear':'Light, fades sooner'};
 }
 
-if(typeof module!=='undefined')module.exports={effMax,ACC,A,rl,generate,tweak,addAccord,removeAccord,allocate,mlFor,clashesOf,familyName,RULES,capFor,PRESETS,presetFormula,FIXES,applyFix,topUp,perfumerNotes,pairScore};
+if(typeof module!=='undefined')module.exports={MOODS,moodBias,effMax,ACC,A,rl,generate,tweak,addAccord,removeAccord,allocate,mlFor,clashesOf,familyName,RULES,capFor,PRESETS,presetFormula,FIXES,applyFix,topUp,perfumerNotes,pairScore};
 
 </script>
 <script>
@@ -395,7 +410,7 @@ const ls={get(k,d){try{const v=localStorage.getItem('mmo_'+k);return v?JSON.pars
 let SET={...DEF,...ls.get('settings',{})};
 const num=(k)=>parseFloat(SET[k])||0;
 const yes=(k)=>String(SET[k]).trim().toLowerCase().startsWith('y');
-const fresh=()=>({view:'orders',step:1,maxStep:1,prefs:{},roles:{},profile:null,orderId:'',fragName:'',nameSeed:0,showDone:false,cust:{name:'',phone:''},maxAcc:num('max_accords')||5,count:6,sug:[],f:[],helpers:[],fname:'',fno:null,savedSig:null,trial:num('trial_ml')||10,conc:num('concentration')||20,fix:num('fixative'),notes:'',bottle:50,qty:1,price:null,disc:0,bill:null,repeat:false,found:null,findQ:'',findMl:50,hist:[],fixMsg:'',mixed:null});
+const fresh=()=>({view:'orders',step:1,maxStep:1,prefs:{},roles:{},profile:null,orderId:'',fragName:'',nameSeed:0,showDone:false,cust:{name:'',phone:''},maxAcc:num('max_accords')||5,count:6,sug:[],f:[],helpers:[],fname:'',fno:null,savedSig:null,trial:num('trial_ml')||10,conc:num('concentration')||20,fix:num('fixative'),notes:'',bottle:50,qty:1,price:null,disc:0,bill:null,repeat:false,found:null,findQ:'',findMl:50,hist:[],fixMsg:'',mixed:null,mood:null});
 let S=fresh();
 let driveState='wait',REG=null,busy=false,lastRetry=null,ORD=null,ordErr='',ordAt='',poll=null;
 const BAKED=(window.MMO_CONFIG&&window.MMO_CONFIG.url)||'';
@@ -489,7 +504,7 @@ async function loadOrders(){if(driveState!=='ok'){ordErr=ERR.setup;return}
 function orderStatus(id){let st='New';allRows().forEach(r=>{if(String(r[20]||'')===id)st=/sold|sale/i.test(r[2])?'Sold':st==='Sold'?st:'Trial saved'});return st}
 function loadOrder(o){const keep=S.showDone;S=fresh();S.showDone=keep;S.view='blend';S.cust={name:o.name,phone:o.phone};S.orderId=o.id;
   const set=(L,r)=>L.forEach(n=>{S.prefs[n]=2;S.roles[n]=r});o.no.forEach(n=>S.prefs[n]=-1);set(o.top,'T');set(o.mid,'H');set(o.base,'B');
-  S.profile=o.profile;if(o.size)S.bottle=o.size;if(o.oil)S.conc=o.oil;S.notes=[o.who,o.feel,o.notes].filter(Boolean).join(' · ');
+  S.profile=o.profile;S.mood=/light|fresh/i.test(o.feel||'')?'cool':null;if(o.size)S.bottle=o.size;if(o.oil)S.conc=o.oil;S.notes=[o.who,o.feel,o.notes].filter(Boolean).join(' · ');
   const picks=Object.keys(S.prefs).filter(k=>S.prefs[k]>0).length;S.maxAcc=Math.min(6,Math.max(num('max_accords')||5,picks+1));gen()}
 function timeAgo(t){const d=new Date(t);if(isNaN(d))return'';const m=Math.round((Date.now()-d)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':d.toLocaleDateString('en-IN')}
 
@@ -503,19 +518,21 @@ function vPick(){const by=v=>Object.keys(S.prefs).filter(k=>S.prefs[k]===v);
   return`<div class="grid2"><section class="card"><h2>Who is it for?</h2>
   <div class="row"><label>Customer name<input id="c-name" value="${esc(S.cust.name)}" autocomplete="off"></label><label>Phone<input id="c-phone" inputmode="tel" value="${esc(S.cust.phone)}" autocomplete="off"></label></div>
   <h2>Which accords do they like?</h2><p class="hint">Let them smell the strips. Tap once for Like, twice for Love, three times for No.</p>
-  ${['T','H','B'].map(r=>`<h3>${ROLE[r]} notes</h3><div class="chips">${ACC.filter(a=>a.r===r).map(chip).join('')}</div>`).join('')}
+  ${['T','H','B'].map(r=>`<h3>${ROLE[r]} notes</h3><div class="chips">${ACC.filter(a=>a.r===r&&(a.n!=='Oudh'||yes('oudh_in_stock'))).map(chip).join('')}</div>`).join('')}
   <h2 style="margin-top:22px">Or start from a ready style</h2><p class="hint">Opens straight on the trial step, ready to adjust.</p>
-  <div class="presets">${PRESETS.map(p=>`<button class="btn preset" data-act="preset" data-id="${p.id}"><span>${esc(p.n)}</span><small>${esc(p.who)}</small></button>`).join('')}</div>
+  <div class="presets">${PRESETS.map(p=>`<button class="btn preset" data-act="preset" data-id="${p.id}"><span>${esc(p.n)}</span><small>${p.mood?esc(p.mood==='cool'?'Cool':'Warm')+' · ':''}${esc(p.who)}</small></button>`).join('')}</div>
   ${accGuide()}</section>
   <aside class="card soft sticky"><h2>Their picks</h2><div class="picks">
   <p><b>Love:</b> ${esc(by(2).join(', ')||'none yet')}</p><p><b>Like:</b> ${esc(by(1).join(', ')||'none yet')}</p><p><b>No:</b> ${esc(by(-1).join(', ')||'none')}</p></div>
+  <h3>Mood</h3><div class="seg">${[['cool','Cool'],[null,'Balanced'],['warm','Warm']].map(([v,l])=>`<button data-act="mood" data-v="${v||''}" class="${S.mood===v?'on':''}" style="padding:6px 14px">${l}</button>`).join('')}</div>
+  <p class="hint" style="margin-top:-8px">Cool keeps Amber, Vanilla, Gourmand, Spicy and Leather under 10% together. Warm keeps Aqua, Green and Fresh low.</p>
   <h3>Accords in one perfume</h3>${seg('maxacc',[3,4,5,6],S.maxAcc)}
   <h3>How many formulas to suggest</h3>${seg('count',[3,6,9,12],S.count)}
   <button class="btn pri" data-act="gen" style="width:100%">Make formulas</button><p class="err" id="gen-err"></p>
-  <p class="hint" style="margin-top:12px">The app works like a perfumer: it adds Musk and a matching base when needed, keeps strong accords low and avoids clashing pairs. It uses your strip tests: Green up to 10%, Aqua up to 15%, Spicy up to 10% (5% next to Aqua), and Aqua with Fresh about 20% together.</p></aside></div>`}
+  <p class="hint" style="margin-top:12px">The app works like a perfumer: it adds Musk and a matching base when needed, keeps strong accords low and avoids clashing pairs. It always includes at least 10% Musk and uses your strip tests: Green up to 10%, Aqua up to 15%, Spicy up to 10% (5% next to Aqua), and Aqua with Fresh about 20% together.</p></aside></div>`}
 function pnList(n){return n.length?`<ul class="pn">${n.map(([l,t])=>`<li class="${l==='warn'?'warn':''}">${esc(t)}</li>`).join('')}</ul>`:''}
-function accGuide(){return`<details class="guide"><summary>What each accord smells like</summary><div class="scroll"><table><thead><tr><th>Accord</th><th>Smells like</th><th class="n">Use</th></tr></thead><tbody>${ACC.map(a=>`<tr><td><span class="dot" style="background:${a.c}"></span>${a.n}<br><small class="hint">${ROLE[a.r]}</small></td><td>${esc(a.d)}${a.sm?' <small class="hint">(your strip test)</small>':''}<br><small class="hint">${esc(a.t)}</small></td><td class="n">${a.min}–${a.max}%</td></tr>`).join('')}</tbody></table></div></details>`}
-function perfumerPanel(){const p=perfumerNotes(S.f,S.conc);return`<div style="margin-top:12px"><h3>Perfumer's notes</h3><div class="split"><span>Top ${p.sh.T}%</span><span>Heart ${p.sh.H}%</span><span>Base ${p.sh.B}%</span></div><p class="tag">${esc(p.wear)} · aim for about 25 / 30 / 45</p>${pnList(p.notes)||'<p class="note">Balanced: no problems found.</p>'}</div>`}
+function accGuide(){return`<details class="guide"><summary>What each accord smells like</summary><div class="scroll"><table><thead><tr><th>Accord</th><th>Smells like</th><th class="n">Use</th></tr></thead><tbody>${ACC.filter(a=>a.n!=='Oudh'||yes('oudh_in_stock')).map(a=>`<tr><td><span class="dot" style="background:${a.c}"></span>${a.n}<br><small class="hint">${ROLE[a.r]}</small></td><td>${esc(a.d)}${a.sm?' <small class="hint">(your strip test)</small>':''}<br><small class="hint">${esc(a.t)}</small></td><td class="n">${a.min}–${a.max}%</td></tr>`).join('')}</tbody></table></div></details>`}
+function perfumerPanel(){const p=perfumerNotes(S.f,S.conc);return`<div style="margin-top:12px"><h3>Perfumer's notes</h3><div class="split"><span>Top ${p.sh.T}%</span><span>Heart ${p.sh.H}%</span><span>Base ${p.sh.B}%</span></div><p class="tag">${esc(p.temp)} · ${esc(p.wear)} · aim for about 25 / 30 / 45</p>${pnList(p.notes)||'<p class="note">Balanced: no problems found.</p>'}</div>`}
 function topUpBox(){const m=S.mixed;if(!m)return'';const same=m.f.map(x=>x.n+x.p).join()===S.f.map(x=>x.n+x.p).join();
   if(m.conc!==S.conc||m.fix!==S.fix)return`<div class="card soft" style="margin-top:12px"><p class="warn">The strength or fixative changed after you mixed the trial, so make a new trial.</p><div class="btns"><button class="btn" data-act="remade">I made a new trial</button></div></div>`;
   if(same)return`<p class="hint">Trial mixed: ${ml(m.ml)} ml. After smelling it, tap what needs fixing.</p>`;
@@ -525,7 +542,7 @@ function topUpBox(){const m=S.mixed;if(!m)return'';const same=m.f.map(x=>x.n+x.p
   ${t.factor>1.5?`<p class="warn">That makes the trial ${t.factor.toFixed(1)} times bigger. A fresh ${S.trial} ml trial from the new formula may be easier.</p>`:''}<div class="btns"><button class="btn" data-act="toppedup">Done, I added these</button><button class="btn" data-act="remade">I made a new trial instead</button></div></div>`}
 function vSug(){return`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:12px"><h2 style="margin:0">${S.sug.length} formulas for ${esc(S.cust.name||'this customer')}</h2><button class="btn" data-act="more">Show 3 more</button></div>
   <div class="sugs">${S.sug.map((s,i)=>`<article class="card sug"><div class="bar">${s.f.map(x=>`<span style="width:${x.p}%;background:${A[x.n].c}"></span>`).join('')}</div>
-  <h3 style="margin-top:0">${esc(s.name)}</h3><p class="tag">${s.profile} · ${s.f.length} accords · ${esc(perfumerNotes(s.f,S.conc).wear)}</p>
+  <h3 style="margin-top:0">${esc(s.name)}</h3><p class="tag">${s.profile} · ${s.f.length} accords · ${esc(perfumerNotes(s.f,S.conc).temp)} · ${esc(perfumerNotes(s.f,S.conc).wear)}</p>
   <div class="scroll"><table><thead><tr><th>Accord</th><th class="n">%</th><th class="n">${S.trial} ml trial</th><th class="n">${S.bottle} ml bottle</th></tr></thead><tbody>${s.f.map(x=>`<tr><td><span class="dot" style="background:${A[x.n].c}"></span>${x.n}<br><small class="hint">${ROLE[x.r||A[x.n].r]}</small></td><td class="n">${x.p}%</td><td class="n">${ml(mlFor(S.trial,S.conc,x.p))} ml</td><td class="n">${ml(mlFor(S.bottle,S.conc,x.p))} ml</td></tr>`).join('')}
   <tr class="tot"><td>Accords total</td><td class="n">100%</td><td class="n">${ml(S.trial*S.conc/100)} ml</td><td class="n">${ml(S.bottle*S.conc/100)} ml</td></tr>
   <tr><td>Luzi fixative</td><td class="n">${S.fix}%</td><td class="n">${ml(S.trial*S.fix/100)} ml</td><td class="n">${ml(S.bottle*S.fix/100)} ml</td></tr>
@@ -651,7 +668,7 @@ function drawFlask(){const s=$('#flask');if(ro){ro.disconnect();ro=null}if(!s)re
   ro=new ResizeObserver(draw);ro.observe(s);draw()}
 
 /* ---------- actions ---------- */
-function gen(){const r=generate(S.prefs,{max:S.maxAcc,count:S.count,oudh:yes('oudh_in_stock'),roles:S.roles,profile:S.profile});if(r.error){const e=$('#gen-err');if(e)e.textContent=r.error;return}S.sug=r.list;S.step=2;S.maxStep=Math.max(S.maxStep,2);say('');render()}
+function gen(){const r=generate(S.prefs,{max:S.maxAcc,count:S.count,oudh:yes('oudh_in_stock'),roles:S.roles,profile:S.profile,mood:S.mood});if(r.error){const e=$('#gen-err');if(e)e.textContent=r.error;return}S.sug=r.list;S.step=2;S.maxStep=Math.max(S.maxStep,2);say('');render()}
 function useFormula(f,name,helpers){S.f=f.map(x=>({...x}));S.hist=[];S.fixMsg='';S.mixed=null;S.fname=name;S.helpers=helpers||[];S.price=null;S.step=3;S.maxStep=Math.max(S.maxStep,3);render()}
 async function withBusy(btn,fn){if(busy)return;busy=true;if(btn)btn.disabled=true;try{await fn()}finally{busy=false;if(btn&&btn.isConnected)btn.disabled=false}}
 async function ensureReg(){if(driveState==='ok'){try{await loadReg()}catch(e){say(errText(e)+' Using the copy on this device.','bad')}}}
@@ -680,6 +697,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='step'){S.step=+t.dataset.s;render()}
   else if(a==='acc'){const n=t.dataset.n;const v=S.prefs[n];S.prefs[n]=v===undefined?1:v===1?2:v===2?-1:undefined;if(S.prefs[n]===undefined)delete S.prefs[n];render()}
   else if(a==='maxacc'){S.maxAcc=+t.dataset.v;render()}
+  else if(a==='mood'){S.mood=t.dataset.v||null;render()}
   else if(a==='count'){S.count=+t.dataset.v;render()}
   else if(a==='gen')gen();
   else if(a==='more'){S.count+=3;gen()}
